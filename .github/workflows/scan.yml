@@ -2,10 +2,7 @@ name: HK Connect Multi-Timeframe Screener
 
 on:
   schedule:
-    - cron: "*/5 1-3 * * 1-5"
-    - cron: "0 4 * * 1-5"
-    - cron: "*/5 5-7 * * 1-5"
-    - cron: "0 8 * * 1-5"
+    - cron: "*/5 1-8 * * 1-5"
   workflow_dispatch:
 
 concurrency:
@@ -35,7 +32,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run HK Connect screener
+      - name: Build 500 universe and run screener
         env:
           TZ: Asia/Hong_Kong
         run: |
@@ -51,6 +48,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes; skipping commit."
           else
-            git commit -m "chore: update HK Connect 500 universe and signals ($(TZ=Asia/Hong_Kong date '+%Y-%m-%d %H:%M HKT'))"
+            git commit -m "chore: update 500 signals ($(TZ=Asia/Hong_Kong date '+%Y-%m-%d %H:%M HKT'))"
             git push
           fi
