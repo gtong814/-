@@ -457,6 +457,8 @@
       }
 
       const stopRef = getStopRef(item);
+      const hasCandles = Array.isArray(item.candles) && item.candles.length > 0;
+
       detailTitle.textContent = `${formatSymbol(item.symbol)} ${item.name || ""}（現價 ${Number(item.price).toFixed(3)}）`;
       detailBadge.textContent = item.stage || "未分類";
       detailBadge.className = `badge ${stageBadgeClass(item.stage)}`;
@@ -475,16 +477,117 @@
         </div>
         <canvas id="chartCanvas"></canvas>
         <div class="legend">
-          <span>— 現價</span>
-          <span style="color:#16c784;">— EMA 5</span>
-          <span style="color:#eab308;">-- EMA 10</span>
-          <span style="color:#38bdf8;">— EMA 20</span>
-          <span style="color:#a855f7;">— EMA 60</span>
-          <span style="color:#f59e0b;">-- EMA 144 / 169</span>
+          ${hasCandles
+            ? `
+              <span style="color:#16c784;">■ 陽燭（收 ≥ 開）</span>
+              <span style="color:#ea3943;">■ 陰燭（收 ＜ 開）</span>
+              <span style="color:#e040fb;">-- EMA 60</span>
+              <span style="color:#f59e0b;">-- EMA 144</span>
+            `
+            : `
+              <span>— 現價</span>
+              <span style="color:#16c784;">— EMA 5</span>
+              <span style="color:#eab308;">-- EMA 10</span>
+              <span style="color:#38bdf8;">— EMA 20</span>
+              <span style="color:#e040fb;">— EMA 60</span>
+              <span style="color:#f59e0b;">-- EMA 144 / 169</span>
+            `
+          }
         </div>
       `;
 
-      drawEmaLevels(item);
+      if (hasCandles) {
+        drawCandlestickChart(item.candles, item);
+      } else {
+        drawEmaLevels(item);
+      }
+    }
+
+    function drawCandlestickChart(candles, item) {
+      const canvas = document.getElementById("chartCanvas");
+      if (!canvas) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(Math.floor(rect.width || 560), 300);
+      const h = Math.max(Math.floor(rect.height || 300), 220);
+      canvas.width = w;
+      canvas.height = h;
+
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+
+      const lows = candles.map(c => Number(c.low)).filter(v => !Number.isNaN(v) && v > 0);
+      const highs = candles.map(c => Number(c.high)).filter(v => !Number.isNaN(v) && v > 0);
+      if (!lows.length || !highs.length) {
+        drawEmaLevels(item);
+        return;
+      }
+
+      const rawMin = Math.min(...lows);
+      const rawMax = Math.max(...highs);
+      const pad = (rawMax - rawMin) * 0.08 || rawMax * 0.03 || 0.01;
+      const minVal = rawMin - pad;
+      const maxVal = rawMax + pad;
+      const span = maxVal - minVal || 1;
+
+      const padLeft = 14;
+      const padRight = 82;
+      const padY = 18;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padY * 2;
+      const stepX = plotW / candles.length;
+      const bodyW = Math.max(Math.min(stepX * 0.65, 10), 2);
+
+      const yPos = val => h - padY - ((val - minVal) / span) * plotH;
+
+      candles.forEach((c, idx) => {
+        const o = Number(c.open);
+        const hi = Number(c.high);
+        const lo = Number(c.low);
+        const cl = Number(c.close);
+        if ([o, hi, lo, cl].some(Number.isNaN)) return;
+
+        const cx = padLeft + idx * stepX + stepX / 2;
+        const isUp = cl >= o;
+        const color = isUp ? "#16c784" : "#ea3943";
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx, yPos(hi));
+        ctx.lineTo(cx, yPos(lo));
+        ctx.stroke();
+
+        const topY = yPos(Math.max(o, cl));
+        const botY = yPos(Math.min(o, cl));
+        const rectH = Math.max(botY - topY, 1.5);
+
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - bodyW / 2, topY, bodyW, rectH);
+      });
+
+      const emaLines = [
+        { val: Number(item.ema60_1m), color: "#e040fb", label: "EMA60" },
+        { val: Number(item.ema144_1m), color: "#f59e0b", label: "EMA144" }
+      ];
+
+      emaLines.forEach(line => {
+        if (Number.isNaN(line.val) || line.val < minVal || line.val > maxVal) return;
+        const y = yPos(line.val);
+        ctx.save();
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(w - padRight, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = line.color;
+        ctx.font = "11px sans-serif";
+        ctx.fillText(`${line.label} ${line.val.toFixed(2)}`, w - padRight + 6, y + 4);
+        ctx.restore();
+      });
     }
 
     function drawEmaLevels(item) {
@@ -505,7 +608,7 @@
         { label: "EMA5", val: Number(item.ema5_1m), color: "#16c784", dash: [] },
         { label: "EMA10", val: Number(item.ema10_1m), color: "#eab308", dash: [4, 3] },
         { label: "EMA20", val: Number(item.ema20_1m), color: "#38bdf8", dash: [] },
-        { label: "EMA60", val: Number(item.ema60_1m), color: "#a855f7", dash: [] },
+        { label: "EMA60", val: Number(item.ema60_1m), color: "#e040fb", dash: [] },
         { label: "EMA144", val: Number(item.ema144_1m), color: "#f59e0b", dash: [5, 3] },
         { label: "EMA169", val: Number(item.ema169_1m), color: "#ea3943", dash: [2, 3] }
       ].filter(x => !Number.isNaN(x.val) && x.val > 0);
