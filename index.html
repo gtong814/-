@@ -3,19 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通多均線選股儀表板（EMA 576 / 676）</title>
+  <title>港股通多均線選股儀表板（TradingView 實戰視角）</title>
   <style>
     :root {
-      --bg: #05080d;
-      --panel: #0c121d;
-      --panel-2: #141e30;
-      --border: #26354d;
-      --text: #ffffff;
-      --muted: #cbd5e1;
+      --bg: #070b12;
+      --panel: #0d131f;
+      --panel-2: #131c2e;
+      --border: #22304a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --green: #16c784;
       --red: #ea3943;
       --cyan: #38bdf8;
-      --amber: #fbbf24;
+      --amber: #f59e0b;
+      --purple: #a855f7;
       --neon: #4ade80;
     }
     * { box-sizing: border-box; }
@@ -32,13 +33,13 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      padding: 10px 16px;
+      padding: 9px 16px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
     }
     .topbar h1 {
       margin: 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
       color: #ffffff;
     }
@@ -64,7 +65,7 @@
       background: #2563eb;
       color: #ffffff;
       border: none;
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 6px;
       font-size: 11px;
       font-weight: 700;
@@ -77,8 +78,8 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      padding: 8px 16px;
-      background: #080d16;
+      padding: 7px 16px;
+      background: #090e17;
       border-bottom: 1px solid var(--border);
     }
     .tab {
@@ -109,8 +110,8 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 245px 1fr;
-      min-height: calc(100vh - 88px);
+      grid-template-columns: 235px 1fr;
+      min-height: calc(100vh - 84px);
     }
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
@@ -119,22 +120,22 @@
     .sidebar {
       background: var(--panel);
       border-right: 1px solid var(--border);
-      max-height: calc(100vh - 88px);
+      max-height: calc(100vh - 84px);
       overflow-y: auto;
     }
     .row-item {
-      padding: 8px 12px;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
+      padding: 8px 11px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
       display: flex;
       justify-content: space-between;
       align-items: center;
       cursor: pointer;
       gap: 6px;
     }
-    .row-item:hover { background: rgba(56, 189, 248, 0.14); }
+    .row-item:hover { background: rgba(56, 189, 248, 0.12); }
     .row-item.active {
-      background: rgba(74, 222, 128, 0.16);
-      border-left: 3px solid var(--neon);
+      background: rgba(56, 189, 248, 0.2);
+      border-left: 3px solid var(--cyan);
     }
     .code-txt { font-size: 12px; font-weight: 800; color: #ffffff; }
     .name-txt { font-size: 11px; color: var(--muted); }
@@ -144,151 +145,144 @@
     .down { color: var(--red); }
 
     .workspace {
-      padding: 12px 16px;
+      padding: 10px 14px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
-    }
-
-    .chart-shell {
-      background: #04070c;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-    }
-    .chart-top-banner {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .stock-main-title {
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--neon);
-    }
-    .stock-main-title span.white { color: #ffffff; }
-    .stock-main-title span.tag {
-      font-size: 11px;
-      background: rgba(74, 222, 128, 0.16);
-      color: var(--neon);
-      border: 1px solid rgba(74, 222, 128, 0.45);
-      padding: 2px 7px;
-      border-radius: 4px;
-      margin-left: 6px;
-      vertical-align: middle;
-    }
-    .price-big { font-size: 18px; font-weight: 800; }
-    .headline-strip {
-      font-size: 12px;
-      color: #f1f5f9;
-      margin-bottom: 8px;
-    }
-
-    .legend-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 11px;
-      color: #f8fafc;
-      margin-bottom: 8px;
-    }
-    .lg { display: inline-flex; align-items: center; gap: 5px; }
-    .line-ic { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
-    .band-ic { width: 12px; height: 10px; border-radius: 2px; display: inline-block; background: linear-gradient(90deg, #16c784, #ea3943); }
-
-    .canvas-box { position: relative; width: 100%; }
-    canvas {
-      width: 100%;
-      height: 350px;
-      display: block;
-      background: #05080f;
-      border-radius: 6px;
-      border: 1px solid #1e2d45;
-    }
-
-    .floating-card {
-      position: absolute;
-      top: 10px;
-      right: 76px;
-      background: rgba(8, 13, 23, 0.94);
-      border: 1px solid #475569;
-      border-radius: 6px;
-      padding: 8px 11px;
-      font-size: 12px;
-      min-width: 165px;
-      pointer-events: none;
-    }
-    .fc-row {
-      display: flex;
-      justify-content: space-between;
       gap: 10px;
-      margin: 2px 0;
     }
-    .fc-k { color: #e2e8f0; font-weight: 700; }
-    .fc-v { font-weight: 800; color: #ffffff; }
-    .fc-v.life { color: var(--neon); }
 
-    .exec-card {
-      background: #0e1626;
-      border: 1px solid #334155;
-      border-left: 4px solid var(--neon);
-      border-radius: 10px;
-      padding: 14px 16px;
+    .tv-frame {
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
     }
-    .exec-title {
+    .tv-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .tv-sym {
       font-size: 15px;
       font-weight: 800;
       color: #ffffff;
-      margin-bottom: 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
-    .exec-title::before {
-      content: "";
-      width: 8px;
-      height: 8px;
-      background: var(--neon);
-      display: inline-block;
+    .tv-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-left: 6px;
+    }
+    .tv-price {
+      font-size: 17px;
+      font-weight: 800;
+    }
+    .tv-subline {
+      font-size: 12px;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    .tv-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .lg { display: inline-flex; align-items: center; gap: 5px; }
+    .sw { width: 13px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    .tv-canvas-wrap {
+      position: relative;
+      width: 100%;
+    }
+    canvas {
+      width: 100%;
+      height: 390px;
+      display: block;
+      background: #050911;
+      border-radius: 6px;
+      border: 1px solid #192438;
+    }
+
+    .tv-dash-panel {
+      position: absolute;
+      right: 68px;
+      bottom: 34px;
+      width: 196px;
+      background: rgba(11, 17, 29, 0.94);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 11px;
+      pointer-events: none;
+    }
+    .dp-title {
+      font-weight: 800;
+      color: #ffffff;
+      border-bottom: 1px solid #26354d;
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .dp-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 2px 0;
+    }
+    .dp-k { color: #cbd5e1; }
+    .dp-v { font-weight: 700; color: #ffffff; }
+    .dp-v.g { color: var(--neon); }
+    .dp-v.c { color: var(--cyan); }
+    .dp-v.a { color: var(--amber); }
+
+    .exec-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--cyan);
+      border-radius: 8px;
+      padding: 11px 14px;
+    }
+    .exec-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 8px;
     }
     .exec-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
+      gap: 10px;
     }
     @media (max-width: 960px) {
       .exec-grid { grid-template-columns: 1fr; }
     }
     .exec-box {
-      background: #162238;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 10px 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
     }
-    .exec-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: #93c5fd;
-      margin-bottom: 5px;
-    }
-    .exec-val {
-      font-size: 13px;
-      font-weight: 700;
-      color: #ffffff;
-      line-height: 1.5;
-    }
-    .exec-val.buy { color: #4ade80; }
+    .exec-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .exec-val { font-size: 12px; font-weight: 700; color: #ffffff; line-height: 1.45; }
+    .exec-val.buy { color: var(--neon); }
     .exec-val.stop { color: #fda4af; }
 
     .err-box {
       background: rgba(234, 57, 67, 0.18);
       border: 1px solid var(--red);
       color: #ffffff;
-      padding: 10px 14px;
-      border-radius: 8px;
+      padding: 9px 12px;
+      border-radius: 6px;
       font-size: 12px;
     }
   </style>
@@ -296,8 +290,8 @@
 <body>
   <div class="topbar">
     <div>
-      <h1>港股通多均線選股儀表板（綠升紅跌）</h1>
-      <div class="sub">港股日線 · 中期亮燈線 EMA60 · 長期雙色均線帶 EMA576 / 676 · 布林通道</div>
+      <h1>港股通多均線選股儀表板（綠升紅跌 · TradingView 視角）</h1>
+      <div class="sub">日線結構 · EMA5 / 10 / 20 / 60（亮燈線） · EMA576 / 676 雙色帶 · 布林通道</div>
     </div>
     <div class="meta-group">
       <span class="chip" id="updatedAt">更新時間：載入中...</span>
@@ -320,28 +314,33 @@
     <div class="workspace">
       <div id="errorBox" class="err-box" style="display:none;"></div>
 
-      <div class="chart-shell">
-        <div class="chart-top-banner">
-          <div class="stock-main-title" id="chartTitle">請選擇股票</div>
-          <div class="price-big" id="chartPrice">-</div>
+      <div class="tv-frame">
+        <div class="tv-head">
+          <div class="tv-sym" id="tvTitle">請選擇股票</div>
+          <div class="tv-price" id="tvPrice">-</div>
         </div>
-        <div class="headline-strip" id="chartHeadline">-</div>
+        <div class="tv-subline" id="tvHeadline">-</div>
 
-        <div class="legend-row">
-          <span class="lg"><span class="line-ic" style="background:#4ade80;height:4px;"></span>中期亮燈線（生命線 EMA60）</span>
-          <span class="lg"><span class="band-ic"></span>長期雙色均線帶（EMA576 / 676）</span>
-          <span class="lg"><span class="line-ic" style="background:#38bdf8;"></span>布林通道上下軌</span>
-          <span class="lg"><span class="line-ic" style="background:#16c784;"></span>綠升</span>
-          <span class="lg"><span class="line-ic" style="background:#ea3943;"></span>紅跌</span>
+        <div class="tv-legend">
+          <span class="lg"><span class="sw" style="background:#16c784;"></span>綠升</span>
+          <span class="lg"><span class="sw" style="background:#ea3943;"></span>紅跌</span>
+          <span class="lg"><span class="sw" style="background:#4ade80;height:4px;"></span>EMA60 亮燈線</span>
+          <span class="lg"><span class="sw" style="background:#38bdf8;"></span>EMA20 / 布林</span>
+          <span class="lg"><span class="sw" style="background:#c084fc;"></span>EMA10</span>
+          <span class="lg"><span class="sw" style="background:#f59e0b;"></span>EMA576 / 676 雙色帶</span>
         </div>
 
-        <div class="canvas-box">
-          <canvas id="klineCanvas" width="960" height="350"></canvas>
-          <div class="floating-card">
-            <div class="fc-row"><span class="fc-k">日期：</span><span class="fc-v" id="fcDate">-</span></div>
-            <div class="fc-row"><span class="fc-k">收盤：</span><span class="fc-v" id="fcClose">-</span></div>
-            <div class="fc-row"><span class="fc-k">亮燈線：</span><span class="fc-v life" id="fcLife">-</span></div>
-            <div class="fc-row"><span class="fc-k">長期帶：</span><span class="fc-v" id="fcLong">-</span></div>
+        <div class="tv-canvas-wrap">
+          <canvas id="tvCanvas" width="980" height="390"></canvas>
+
+          <div class="tv-dash-panel">
+            <div class="dp-title"><span>Dashboard 面板</span><span id="dpStage">-</span></div>
+            <div class="dp-row"><span class="dp-k">日期</span><span class="dp-v" id="dpDate">-</span></div>
+            <div class="dp-row"><span class="dp-k">收盤</span><span class="dp-v" id="dpClose">-</span></div>
+            <div class="dp-row"><span class="dp-k">EMA60</span><span class="dp-v g" id="dpE60">-</span></div>
+            <div class="dp-row"><span class="dp-k">EMA20</span><span class="dp-v c" id="dpE20">-</span></div>
+            <div class="dp-row"><span class="dp-k">雙色帶</span><span class="dp-v a" id="dpLong">-</span></div>
+            <div class="dp-row"><span class="dp-k">布林上下</span><span class="dp-v" id="dpBoll">-</span></div>
           </div>
         </div>
       </div>
@@ -464,39 +463,58 @@
 
       const chg = Number(item.chg_pct || 0);
       const sign = chg >= 0 ? "+" : "";
-      const pxEl = document.getElementById("chartPrice");
+      const pxEl = document.getElementById("tvPrice");
       pxEl.textContent = `${Number(item.price).toFixed(3)} (${sign}${chg.toFixed(2)}%)`;
-      pxEl.className = "price-big " + (chg >= 0 ? "up" : "down");
+      pxEl.className = "tv-price " + (chg >= 0 ? "up" : "down");
 
-      document.getElementById("chartTitle").innerHTML =
-        `${item.symbol} <span class="white">${item.name || ""}</span><span class="tag">${item.stage || ""}</span>`;
-      document.getElementById("chartHeadline").textContent = item.headline || item.setup || "多均線結構追蹤";
+      document.getElementById("tvTitle").innerHTML =
+        `${item.symbol} · ${item.name || ""} <span class="tv-badge">${item.stage || ""}</span>`;
+      document.getElementById("tvHeadline").textContent = item.headline || item.setup || "";
 
       const stats = item.panel_stats || {};
       const candles = Array.isArray(item.candles) ? item.candles : [];
-      const lastCandle = candles.length ? candles[candles.length - 1] : {};
+      const last = candles.length ? candles[candles.length - 1] : {};
 
-      document.getElementById("fcDate").textContent = stats.time || lastCandle.date || "最新日線";
-      document.getElementById("fcClose").textContent = Number(item.price).toFixed(3);
-      document.getElementById("fcLife").textContent =
-        item.ema60_1m != null ? Number(item.ema60_1m).toFixed(3) :
-        (lastCandle.ema60 != null ? Number(lastCandle.ema60).toFixed(3) : "-");
-
-      const v576 = item.ema576_1m ?? lastCandle.ema576;
-      const v676 = item.ema676_1m ?? lastCandle.ema676;
-      document.getElementById("fcLong").textContent =
-        stats.long_band || ((v576 != null && v676 != null) ? `${Number(v576).toFixed(3)} / ${Number(v676).toFixed(3)}` : "-");
+      document.getElementById("dpStage").textContent = (item.stage || "").split("：")[0] || "-";
+      document.getElementById("dpDate").textContent = stats.time || last.date || "-";
+      document.getElementById("dpClose").textContent = Number(item.price).toFixed(3);
+      document.getElementById("dpE60").textContent =
+        item.ema60_1m != null ? Number(item.ema60_1m).toFixed(3) : "-";
+      document.getElementById("dpE20").textContent =
+        item.ema20_1m != null ? Number(item.ema20_1m).toFixed(3) : "-";
+      document.getElementById("dpLong").textContent =
+        stats.long_band || `${item.ema576_1m ?? "-"} / ${item.ema676_1m ?? "-"}`;
+      document.getElementById("dpBoll").textContent =
+        (item.boll_upper != null && item.boll_lower != null)
+          ? `${Number(item.boll_upper).toFixed(2)} / ${Number(item.boll_lower).toFixed(2)}`
+          : "-";
 
       const plan = (item.trade_plan && item.trade_plan.buy_zone) ? item.trade_plan : buildFallbackPlan(item);
       document.getElementById("exBuyZone").textContent = plan.buy_zone;
       document.getElementById("exEntry").textContent = plan.entry_rule;
       document.getElementById("exRisk").textContent = plan.risk_rule;
 
-      drawChart(item);
+      drawTVChart(item);
     }
 
-    function drawChart(item) {
-      const canvas = document.getElementById("klineCanvas");
+    function calcLocalEma(series, period) {
+      const k = 2 / (period + 1);
+      const out = [];
+      let prev = null;
+      for (let i = 0; i < series.length; i++) {
+        const v = Number(series[i]);
+        if (!Number.isFinite(v)) {
+          out.push(prev);
+          continue;
+        }
+        prev = prev == null ? v : (v * k + prev * (1 - k));
+        out.push(prev);
+      }
+      return out;
+    }
+
+    function drawTVChart(item) {
+      const canvas = document.getElementById("tvCanvas");
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
@@ -505,15 +523,21 @@
       const candles = Array.isArray(item.candles) ? item.candles : [];
       if (!candles.length) return;
 
-      const pad = { top: 16, right: 64, bottom: 26, left: 14 };
+      const closes = candles.map(c => Number(c.close));
+      const ema10Arr = calcLocalEma(closes, 10);
+      const ema20Arr = calcLocalEma(closes, 20);
+
+      const pad = { top: 14, right: 62, bottom: 26, left: 12 };
       const plotW = w - pad.left - pad.right;
       const plotH = h - pad.top - pad.bottom;
 
       let vals = [];
-      candles.forEach(c => {
+      candles.forEach((c, idx) => {
         ["low", "high", "ema60", "ema576", "ema676", "boll_upper", "boll_lower"].forEach(k => {
           if (c[k] != null && Number.isFinite(Number(c[k]))) vals.push(Number(c[k]));
         });
+        if (Number.isFinite(ema10Arr[idx])) vals.push(ema10Arr[idx]);
+        if (Number.isFinite(ema20Arr[idx])) vals.push(ema20Arr[idx]);
       });
       if (!vals.length) return;
 
@@ -527,29 +551,29 @@
       const stepX = plotW / candles.length;
       const toX = i => pad.left + (i + 0.5) * stepX;
 
-      ctx.strokeStyle = "rgba(148,163,184,0.14)";
+      // 格線與右軸價格
+      ctx.strokeStyle = "rgba(148,163,184,0.12)";
       ctx.lineWidth = 1;
-      for (let g = 0; g <= 4; g++) {
-        const y = pad.top + (plotH / 4) * g;
+      for (let g = 0; g <= 5; g++) {
+        const y = pad.top + (plotH / 5) * g;
         ctx.beginPath();
-        ctx.setLineDash(g === 2 ? [4, 4] : []);
         ctx.moveTo(pad.left, y);
         ctx.lineTo(w - pad.right, y);
         ctx.stroke();
 
-        const lbl = maxV - ((maxV - minV) / 4) * g;
-        ctx.fillStyle = "#cbd5e1";
+        const lbl = maxV - ((maxV - minV) / 5) * g;
+        ctx.fillStyle = "#94a3b8";
         ctx.font = "11px sans-serif";
         ctx.fillText(lbl.toFixed(2), w - pad.right + 6, y + 4);
       }
-      ctx.setLineDash([]);
 
+      // 長期雙色帶（EMA576 / 676）
       for (let i = 0; i < candles.length - 1; i++) {
         const a1 = Number(candles[i].ema576), b1 = Number(candles[i].ema676);
         const a2 = Number(candles[i + 1].ema576), b2 = Number(candles[i + 1].ema676);
         if (![a1, b1, a2, b2].every(Number.isFinite)) continue;
-        const isBullBand = ((a1 + a2) / 2) >= ((b1 + b2) / 2);
-        ctx.fillStyle = isBullBand ? "rgba(22, 199, 132, 0.16)" : "rgba(234, 57, 67, 0.18)";
+        const bull = ((a1 + a2) / 2) >= ((b1 + b2) / 2);
+        ctx.fillStyle = bull ? "rgba(22, 199, 132, 0.14)" : "rgba(234, 57, 67, 0.15)";
         ctx.beginPath();
         ctx.moveTo(toX(i), toY(a1));
         ctx.lineTo(toX(i + 1), toY(a2));
@@ -559,15 +583,14 @@
         ctx.fill();
       }
 
-      function drawLine(key, color, width = 1.6, dash = []) {
+      function drawArr(arr, color, width = 1.5, dash = []) {
         ctx.save();
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.setLineDash(dash);
         ctx.beginPath();
         let started = false;
-        candles.forEach((c, i) => {
-          const v = Number(c[key]);
+        arr.forEach((v, i) => {
           if (!Number.isFinite(v)) return;
           const x = toX(i), y = toY(v);
           if (!started) { ctx.moveTo(x, y); started = true; }
@@ -577,17 +600,26 @@
         ctx.restore();
       }
 
-      drawLine("boll_upper", "rgba(56, 189, 248, 0.65)", 1.3, [4, 3]);
-      drawLine("boll_lower", "rgba(56, 189, 248, 0.65)", 1.3, [4, 3]);
-      drawLine("ema576", "#16c784", 1.6);
-      drawLine("ema676", "#ea3943", 1.6);
+      function drawKey(key, color, width = 1.6, dash = []) {
+        drawArr(candles.map(c => Number(c[key])), color, width, dash);
+      }
 
+      // 布林上下軌、EMA10、EMA20、長期帶邊界
+      drawKey("boll_upper", "rgba(56, 189, 248, 0.45)", 1.1, [3, 3]);
+      drawKey("boll_lower", "rgba(56, 189, 248, 0.45)", 1.1, [3, 3]);
+      drawArr(ema10Arr, "rgba(192, 132, 252, 0.8)", 1.25);
+      drawArr(ema20Arr, "rgba(56, 189, 248, 0.85)", 1.35);
+      drawKey("ema576", "rgba(22, 199, 132, 0.7)", 1.3);
+      drawKey("ema676", "rgba(234, 57, 67, 0.7)", 1.3);
+
+      // 中期亮燈線 EMA60（發光效果）
       ctx.save();
       ctx.shadowColor = "#4ade80";
-      ctx.shadowBlur = 10;
-      drawLine("ema60", "#4ade80", 2.6);
+      ctx.shadowBlur = 9;
+      drawKey("ema60", "#4ade80", 2.4);
       ctx.restore();
 
+      // 綠升紅跌蠟燭
       const bodyW = Math.max(2.5, Math.min(10, stepX * 0.56));
       candles.forEach((c, i) => {
         const o = Number(c.open), hi = Number(c.high), lo = Number(c.low), cl = Number(c.close);
@@ -608,6 +640,35 @@
         ctx.fillStyle = col;
         ctx.fillRect(x - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
       });
+
+      // 波段轉折／回踩標記（S1/S2/S3 風格）
+      let swingIdx = 1;
+      for (let i = 2; i < candles.length - 2; i++) {
+        const lPrev2 = Number(candles[i - 2].low), lPrev1 = Number(candles[i - 1].low);
+        const lCur = Number(candles[i].low);
+        const lNext1 = Number(candles[i + 1].low), lNext2 = Number(candles[i + 2].low);
+        if ([lPrev2, lPrev1, lCur, lNext1, lNext2].every(Number.isFinite)) {
+          if (lCur <= lPrev1 && lCur <= lPrev2 && lCur <= lNext1 && lCur <= lNext2) {
+            const x = toX(i);
+            const y = toY(lCur) + 13;
+            ctx.fillStyle = "#38bdf8";
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`S${swingIdx++}`, x, Math.min(h - pad.bottom - 2, y));
+          }
+        }
+      }
+      ctx.textAlign = "left";
+
+      // 底部日期標籤
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "10px sans-serif";
+      const labelStep = Math.max(1, Math.floor(candles.length / 6));
+      for (let i = 0; i < candles.length; i += labelStep) {
+        if (candles[i].date) {
+          ctx.fillText(String(candles[i].date).slice(5), toX(i) - 12, h - 8);
+        }
+      }
     }
 
     loadSignals(false);
