@@ -8,7 +8,6 @@ import yfinance as yf
 
 UNIVERSE_FILE = "data/hk_connect_universe.json"
 SIGNALS_FILE = "data/signals.json"
-BATCH_SIZE = 50
 
 
 def load_universe(path: str = UNIVERSE_FILE):
@@ -32,39 +31,32 @@ def analyze_symbol(symbol: str, name: str):
         if df_1d is None or df_15m is None or df_1m is None:
             return None, False
 
-        if isinstance(df_1d.columns, pd.MultiIndex):
-            df_1d.columns = df_1d.columns.get_level_values(0)
-        if isinstance(df_15m.columns, pd.MultiIndex):
-            df_15m.columns = df_15m.columns.get_level_values(0)
-        if isinstance(df_1m.columns, pd.MultiIndex):
-            df_1m.columns = df_1m.columns.get_level_values(0)
-
-        if len(df_1d) < 30 or len(df_15m) < 50 or len(df_1m) < 170:
-            return None, False
+        for df in (df_1d, df_15m, df_1m):
+            if isinstance(df.columns, pd.MultiIndex):
+                df.columns = df.columns.get_level_values(0)
 
         c_1d = df_1d["Close"].dropna()
         c_15m = df_15m["Close"].dropna()
         c_1m = df_1m["Close"].dropna()
 
-        if len(c_1d) < 30 or len(c_15m) < 50 or len(c_1m) < 170:
+        if len(c_1d) < 25 or len(c_15m) < 60 or len(c_1m) < 170:
             return None, False
 
-        # 宏觀趨勢：1d 與 15m 均線方向向上
+        # 1. 宏觀趨勢（1d + 15m）：放寬為主要均線多頭方向，減少過度剔除
         ema20_1d = calc_ema(c_1d, 20)
         ema20_15m = calc_ema(c_15m, 20)
         ema60_15m = calc_ema(c_15m, 60)
 
         macro_ok = (
-            float(c_1d.iloc[-1]) > float(ema20_1d.iloc[-1])
-            and float(ema20_1d.iloc[-1]) >= float(ema20_1d.iloc[-2])
-            and float(c_15m.iloc[-1]) > float(ema60_15m.iloc[-1])
-            and float(ema20_15m.iloc[-1]) >= float(ema20_15m.iloc[-2])
+            float(c_1d.iloc[-1]) >= float(ema20_1d.iloc[-1]) * 0.985
+            and float(c_15m.iloc[-1]) >= float(ema60_15m.iloc[-1]) * 0.99
+            and float(ema20_15m.iloc[-1]) >= float(ema20_15m.iloc[-3]) * 0.995
         )
 
         if not macro_ok:
             return None, False
 
-        # 微觀結構（1m）：EMA5/10/20、EMA60、Vegas Tunnel EMA144/169
+        # 2. 微觀結構（1m）：EMA5/10/20、EMA60、Vegas Tunnel EMA144/169
         ema5 = calc_ema(c_1m, 5)
         ema10 = calc_ema(c_1m, 10)
         ema20 = calc_ema(c_1m, 20)
@@ -74,33 +66,52 @@ def analyze_symbol(symbol: str, name: str):
 
         last_price = float(c_1m.iloc[-1])
         prev_price = float(c_1m.iloc[-2])
+
+        e5 = float(ema5.iloc[-1])
+        e10 = float(ema10.iloc[-1])
+        e20 = float(ema20.iloc[-1])
+        e60 = float(ema60.iloc[-1])
         vegas_low = min(float(ema144.iloc[-1]), float(ema169.iloc[-1]))
         vegas_high = max(float(ema144.iloc[-1]), float(ema169.iloc[-1]))
 
-        near_vegas_or_ema60 = (
-            abs(last_price - vegas_low) / max(last_price, 1e-9) <= 0.015
-            or abs(last_price - float(ema60.iloc[-1])) / max(last_price, 1e-9) <= 0.01
-            or (last_price >= vegas_low and prev_price <= vegas_high)
+        dist_ema60_pct = abs(last_price - e60) / max(last_price, 1e-9) * 100
+        dist_vegas_pct = abs(last_price - vegas_low) / max(last_price, 1e-9) * 100
+
+        # 靠近 EMA60（2.5% 內）或靠近／剛穿過 Vegas 隧道（3.0% 內）
+        near_structure = (
+            dist_ema60_pct <= 2.5
+            or dist_vegas_pct <= 3.0
+            or (last_price >= vegas_low and prev_price <= vegas_high * 1.01)
         )
 
-        short_breakout = (
-            float(ema5.iloc[-1]) > float(ema10.iloc[-1])
-            and float(ema10.iloc[-1]) > float(ema20.iloc[-1])
-            and last_price > float(ema5.iloc[-1])
+        # 短線動能：站穩 EMA20 附近，且 EMA5 唔弱於 EMA10
+        short_momentum = (
+            last_price >= e20 * 0.995
+            and e5 >= e10 * 0.998
         )
 
-        if near_vegas_or_ema60 and short_breakout:
+        if near_structure and short_momentum:
+            if e5 > e10 > e20 and last_price > e5:
+                stage = "階段二：放量起爆"
+            elif dist_ema60_pct <= 1.5 or dist_vegas_pct <= 1.5:
+                stage = "階段三：回踩亮燈線"
+            else:
+                stage = "階段一：均線黏合蓄勢"
+
             signal = {
                 "symbol": symbol,
                 "name": name,
+                "stage": stage,
                 "price": round(last_price, 3),
-                "ema5_1m": round(float(ema5.iloc[-1]), 3),
-                "ema10_1m": round(float(ema10.iloc[-1]), 3),
-                "ema20_1m": round(float(ema20.iloc[-1]), 3),
-                "ema60_1m": round(float(ema60.iloc[-1]), 3),
+                "ema5_1m": round(e5, 3),
+                "ema10_1m": round(e10, 3),
+                "ema20_1m": round(e20, 3),
+                "ema60_1m": round(e60, 3),
                 "ema144_1m": round(float(ema144.iloc[-1]), 3),
                 "ema169_1m": round(float(ema169.iloc[-1]), 3),
-                "setup": "15m/1d Trend + 1m Vegas/EMA60 Rebound & EMA5>10>20",
+                "dist_ema60_pct": round(dist_ema60_pct, 2),
+                "dist_vegas_pct": round(dist_vegas_pct, 2),
+                "setup": f"{stage}｜15m/1d 趨勢 + 1m 均線結構",
             }
             return signal, True
 
