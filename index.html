@@ -259,8 +259,8 @@
       <div>
         <h1>港股通「看大做小」多均線選股儀表板</h1>
         <div class="meta" style="margin-top: 4px;">
-          <span>大週期：日線 ＋ 15m 多頭／支撐</span>
-          <span>小週期：1m 均線黏合 · 亮綠線(EMA60) · 長期帶(EMA144/169)</span>
+          <span>週期：港股日線（AkShare 新浪前復權）</span>
+          <span>均線結構：EMA 5 / 10 / 20 · 亮燈線 EMA60 · Vegas 隧道 EMA144 / 169</span>
         </div>
       </div>
       <div class="meta">
@@ -272,9 +272,9 @@
     <div class="toolbar">
       <div class="filters">
         <button class="active" data-stage="ALL">全部信號</button>
-        <button data-stage="STAGE_2_BREAKOUT">階段二：放量起爆</button>
-        <button data-stage="STAGE_3_PULLBACK">階段三：回踩亮綠線</button>
-        <button data-stage="STAGE_1_SQUEEZE">階段一：均線黏合蓄勢</button>
+        <button data-stage="STAGE_2">階段二：放量起爆</button>
+        <button data-stage="STAGE_3">階段三：回踩亮燈線</button>
+        <button data-stage="STAGE_1">階段一：均線黏合蓄勢</button>
       </div>
       <button id="refreshBtn">重新讀取 signals.json</button>
     </div>
@@ -290,17 +290,17 @@
 
       <div class="card">
         <div class="card-title">
-          <span id="detailTitle">1 分鐘均線結構詳情</span>
+          <span id="detailTitle">多均線結構詳情</span>
           <span id="detailStageBadge" class="badge badge-amber">--</span>
         </div>
         <div id="detailContent">
-          <div class="empty-state">尚未取得最新盤中資料，請先執行 GitHub Actions 掃描產生 <code>data/signals.json</code>。</div>
+          <div class="empty-state">尚未取得最新盤中資料，請先執行掃描產生 <code>data/signals.json</code>。</div>
         </div>
       </div>
     </div>
 
     <div class="disclaimer">
-      <strong>風險與數據提示：</strong>本儀表板資料來源為自動化排程抓取之 <code>./data/signals.json</code>，僅供技術型態篩選與學習研究，不構成投資建議。免費行情源可能存在延遲或缺漏，實際下單報價與止損執行請一律以券商實盤為準。
+      <strong>風險與數據提示：</strong>本儀表板資料來源為 <code>./data/signals.json</code>，僅供技術型態篩選與學習研究，不構成投資建議。行情源可能存在延遲或缺漏，實際下單報價與止損執行請一律以券商實盤為準。
     </div>
   </div>
 
@@ -309,16 +309,41 @@
     let currentStage = "ALL";
     let selectedSymbol = null;
 
-    function stageBadgeClass(stage) {
-      if (stage === "STAGE_2_BREAKOUT") return "badge-green";
-      if (stage === "STAGE_3_PULLBACK") return "badge-amber";
+    function formatSymbol(sym) {
+      const s = String(sym || "").trim().toUpperCase();
+      if (!s) return "--";
+      return s.endsWith(".HK") ? s : `${s}.HK`;
+    }
+
+    function normalizeStageKey(stageText) {
+      const t = String(stageText || "");
+      if (t.includes("階段二") || t.includes("STAGE_2")) return "STAGE_2";
+      if (t.includes("階段三") || t.includes("STAGE_3")) return "STAGE_3";
+      return "STAGE_1";
+    }
+
+    function stageBadgeClass(stageText) {
+      const key = normalizeStageKey(stageText);
+      if (key === "STAGE_2") return "badge-green";
+      if (key === "STAGE_3") return "badge-amber";
       return "badge-red";
     }
 
-    function calcStopLossPct(price, stopLoss) {
-      if (!price || !stopLoss || price <= 0) return "--";
-      const pct = ((stopLoss - price) / price) * 100;
-      return `${pct.toFixed(2)}%`;
+    function getStopRef(item) {
+      const e144 = Number(item.ema144_1m);
+      const e169 = Number(item.ema169_1m);
+      const e60 = Number(item.ema60_1m);
+      if (!Number.isNaN(e144) && !Number.isNaN(e169)) return Math.min(e144, e169);
+      if (!Number.isNaN(e60)) return e60 * 0.95;
+      return NaN;
+    }
+
+    function calcDiffPct(price, target) {
+      const p = Number(price);
+      const t = Number(target);
+      if (!p || Number.isNaN(t) || p <= 0) return "--";
+      const pct = ((t - p) / p) * 100;
+      return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
     }
 
     async function loadSignals() {
@@ -341,16 +366,16 @@
       } catch (err) {
         allSignals = [];
         selectedSymbol = null;
-        updatedEl.textContent = "更新時間：尚未取得最新盤中資料";
+        updatedEl.textContent = "更新時間：尚未取得最新資料";
         summaryEl.textContent = "掃描狀態：無可用資料";
-        render(`無法載入 ./data/signals.json（${err.message}）。請確認 main.py 已執行並推送 data/signals.json。`);
+        render(`無法載入 ./data/signals.json（${err.message}）。請確認已更新 data/signals.json。`);
       }
     }
 
     function render(errorMessage = "") {
       const filtered = currentStage === "ALL"
         ? allSignals
-        : allSignals.filter(item => item.stage === currentStage);
+        : allSignals.filter(item => normalizeStageKey(item.stage) === currentStage);
 
       document.getElementById("matchedBadge").textContent = `${filtered.length} 檔`;
 
@@ -358,19 +383,23 @@
       if (errorMessage) {
         tableContainer.innerHTML = `<div class="empty-state">${errorMessage}</div>`;
       } else if (filtered.length === 0) {
-        tableContainer.innerHTML = `<div class="empty-state">目前篩選條件下無符合「看大做小」信號的標的。</div>`;
+        tableContainer.innerHTML = `<div class="empty-state">目前篩選條件下無符合信號的標的。</div>`;
       } else {
         const rows = filtered.map(item => {
           const isSelected = item.symbol === selectedSymbol ? "selected" : "";
-          const stopPct = calcStopLossPct(item.price, item.stop_loss);
+          const stopRef = getStopRef(item);
+          const diffPct = calcDiffPct(item.price, stopRef);
+          const ema60Val = Number(item.ema60_1m);
+          const ema20Val = Number(item.ema20_1m);
+
           return `
             <tr class="${isSelected}" data-symbol="${item.symbol}">
-              <td><strong>${item.symbol}.HK</strong><br><small style="color:var(--muted)">${item.name}</small></td>
+              <td><strong>${formatSymbol(item.symbol)}</strong><br><small style="color:var(--muted)">${item.name || ""}</small></td>
               <td class="num">${Number(item.price).toFixed(3)}</td>
-              <td><span class="badge ${stageBadgeClass(item.stage)}">${item.stage_label}</span></td>
-              <td class="num">${Number(item.ema60_support).toFixed(3)}</td>
-              <td class="num neg">${Number(item.stop_loss).toFixed(3)}<br><small>(${stopPct})</small></td>
-              <td class="num">${item.vol_ratio}x</td>
+              <td><span class="badge ${stageBadgeClass(item.stage)}">${item.stage || "未分類"}</span></td>
+              <td class="num">${Number.isNaN(ema60Val) ? "--" : ema60Val.toFixed(3)}</td>
+              <td class="num neg">${Number.isNaN(stopRef) ? "--" : stopRef.toFixed(3)}<br><small>(${diffPct})</small></td>
+              <td class="num">${Number.isNaN(ema20Val) ? "--" : ema20Val.toFixed(3)}</td>
             </tr>
           `;
         }).join("");
@@ -382,9 +411,9 @@
                 <th>代碼 / 名稱</th>
                 <th>最新價</th>
                 <th>信號階段</th>
-                <th>亮綠線(EMA60)</th>
-                <th>止損參考</th>
-                <th>量比</th>
+                <th>亮燈線(EMA60)</th>
+                <th>Vegas參考</th>
+                <th>EMA20</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -409,108 +438,85 @@
 
       const item = allSignals.find(s => s.symbol === selectedSymbol) || null;
       if (!item) {
-        detailTitle.textContent = "1 分鐘均線結構詳情";
+        detailTitle.textContent = "多均線結構詳情";
         detailBadge.textContent = "--";
         detailBadge.className = "badge badge-amber";
-        detailContent.innerHTML = `<div class="empty-state">尚未取得最新盤中資料，請先執行掃描產生 <code>data/signals.json</code>。</div>`;
+        detailContent.innerHTML = `<div class="empty-state">尚未取得最新資料，請先執行掃描產生 <code>data/signals.json</code>。</div>`;
         return;
       }
 
-      detailTitle.textContent = `${item.symbol}.HK ${item.name}（現價 ${Number(item.price).toFixed(3)}）`;
-      detailBadge.textContent = item.stage_label;
+      const stopRef = getStopRef(item);
+      detailTitle.textContent = `${formatSymbol(item.symbol)} ${item.name || ""}（現價 ${Number(item.price).toFixed(3)}）`;
+      detailBadge.textContent = item.stage || "未分類";
       detailBadge.className = `badge ${stageBadgeClass(item.stage)}`;
 
-      const stopWarning = Number(item.stop_loss) >= Number(item.price)
-        ? `<div style="color:var(--red);font-size:0.8rem;margin-bottom:8px;">⚠️ 注意：目前止損參考價高於或等於現價，請以實盤低點重新校準。</div>`
-        : "";
-
       detailContent.innerHTML = `
-        ${stopWarning}
         <div class="detail-box">
-          <div class="detail-item"><span>大週期共識</span><strong>${item.macro}</strong></div>
-          <div class="detail-item"><span>信號評分</span><strong>${item.score} / 100</strong></div>
-          <div class="detail-item"><span>建議買入區間</span><strong>${item.entry_zone}</strong></div>
-          <div class="detail-item"><span>止損參考價</span><strong class="neg">${Number(item.stop_loss).toFixed(3)} (${calcStopLossPct(item.price, item.stop_loss)})</strong></div>
-          <div class="detail-item"><span>均線離散度</span><strong>${item.ma_spread_pct}%</strong></div>
-          <div class="detail-item"><span>亮綠線支撐 (EMA60)</span><strong class="pos">${Number(item.ema60_support).toFixed(3)}</strong></div>
+          <div class="detail-item"><span>結構說明</span><strong>${item.setup || item.stage || "--"}</strong></div>
+          <div class="detail-item"><span>Vegas 參考底</span><strong class="neg">${Number.isNaN(stopRef) ? "--" : stopRef.toFixed(3)} (${calcDiffPct(item.price, stopRef)})</strong></div>
+          <div class="detail-item"><span>EMA 5 / 10 / 20</span><strong>${Number(item.ema5_1m ?? 0).toFixed(3)} / ${Number(item.ema10_1m ?? 0).toFixed(3)} / ${Number(item.ema20_1m ?? 0).toFixed(3)}</strong></div>
+          <div class="detail-item"><span>EMA 144 / 169</span><strong>${Number(item.ema144_1m ?? 0).toFixed(3)} / ${Number(item.ema169_1m ?? 0).toFixed(3)}</strong></div>
+          <div class="detail-item"><span>距 EMA60</span><strong>${item.dist_ema60_pct ?? "--"}%</strong></div>
+          <div class="detail-item"><span>亮燈線 (EMA60)</span><strong class="pos">${Number(item.ema60_1m ?? 0).toFixed(3)}</strong></div>
         </div>
         <canvas id="chartCanvas" width="600" height="300"></canvas>
         <div class="legend">
-          <span>— 收盤價</span>
-          <span style="color:#16c784;">— 中期亮綠線 (EMA60)</span>
-          <span style="color:#f59e0b;">— 長期均線帶 (EMA144/169)</span>
-          <span style="color:#38bdf8;">-- 布林通道上下軌</span>
+          <span>— 現價</span>
+          <span style="color:#16c784;">— EMA 5 / 10</span>
+          <span style="color:#a855f7;">— EMA 60</span>
+          <span style="color:#f59e0b;">— EMA 144 / 169</span>
         </div>
       `;
 
-      drawChart(item.chart_data || [], Number(item.stop_loss));
+      drawEmaLevels(item);
     }
 
-    function drawChart(series, stopLoss) {
+    function drawEmaLevels(item) {
       const canvas = document.getElementById("chartCanvas");
-      if (!canvas || !series.length) return;
+      if (!canvas) return;
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      const prices = [];
-      series.forEach(p => {
-        if (typeof p.close === "number") prices.push(p.close);
-        if (typeof p.ema60 === "number") prices.push(p.ema60);
-        if (typeof p.ema144 === "number") prices.push(p.ema144);
-        if (typeof p.bb_upper === "number") prices.push(p.bb_upper);
-        if (typeof p.bb_lower === "number") prices.push(p.bb_lower);
-      });
-      if (typeof stopLoss === "number" && !Number.isNaN(stopLoss)) {
-        prices.push(stopLoss);
-      }
+      const levels = [
+        { label: "現價", val: Number(item.price), color: "#e6edf7", dash: [] },
+        { label: "EMA5", val: Number(item.ema5_1m), color: "#16c784", dash: [] },
+        { label: "EMA10", val: Number(item.ema10_1m), color: "#eab308", dash: [4, 3] },
+        { label: "EMA20", val: Number(item.ema20_1m), color: "#38bdf8", dash: [] },
+        { label: "EMA60", val: Number(item.ema60_1m), color: "#a855f7", dash: [] },
+        { label: "EMA144", val: Number(item.ema144_1m), color: "#f59e0b", dash: [5, 3] },
+        { label: "EMA169", val: Number(item.ema169_1m), color: "#ea3943", dash: [2, 3] }
+      ].filter(x => !Number.isNaN(x.val) && x.val > 0);
 
-      const minVal = Math.min(...prices);
-      const maxVal = Math.max(...prices);
-      const padX = 12;
-      const padY = 16;
-      const span = maxVal - minVal || 1;
+      if (!levels.length) return;
 
-      const xPos = idx => padX + (idx / Math.max(series.length - 1, 1)) * (w - padX * 2);
+      const minVal = Math.min(...levels.map(x => x.val));
+      const maxVal = Math.max(...levels.map(x => x.val));
+      const padLeft = 18;
+      const padRight = 95;
+      const padY = 24;
+      const span = maxVal - minVal || Math.max(maxVal * 0.05, 0.01);
+
       const yPos = val => h - padY - ((val - minVal) / span) * (h - padY * 2);
 
-      function plotLine(key, color, dash = []) {
+      levels.forEach(lv => {
+        const y = yPos(lv.val);
         ctx.save();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash(dash);
+        ctx.strokeStyle = lv.color;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash(lv.dash);
         ctx.beginPath();
-        series.forEach((pt, idx) => {
-          const val = pt[key];
-          if (typeof val !== "number") return;
-          const x = xPos(idx);
-          const y = yPos(val);
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(w - padRight, y);
         ctx.stroke();
-        ctx.restore();
-      }
 
-      plotLine("bb_upper", "rgba(56, 189, 248, 0.55)", [4, 4]);
-      plotLine("bb_lower", "rgba(56, 189, 248, 0.55)", [4, 4]);
-      plotLine("ema144", "#f59e0b", []);
-      plotLine("ema60", "#16c784", []);
-      plotLine("close", "#e6edf7", []);
-
-      if (typeof stopLoss === "number" && !Number.isNaN(stopLoss) && stopLoss >= minVal && stopLoss <= maxVal) {
-        const yStop = yPos(stopLoss);
-        ctx.save();
-        ctx.strokeStyle = "#ea3943";
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([2, 3]);
-        ctx.beginPath();
-        ctx.moveTo(padX, yStop);
-        ctx.lineTo(w - padX, yStop);
-        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = lv.color;
+        ctx.font = "12px sans-serif";
+        ctx.fillText(`${lv.label} ${lv.val.toFixed(3)}`, w - padRight + 8, y + 4);
         ctx.restore();
-      }
+      });
     }
 
     document.querySelectorAll(".filters button").forEach(btn => {
