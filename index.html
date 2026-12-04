@@ -3,304 +3,323 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通「看大做小」多均線選股儀表板</title>
+  <title>港股通多均線選股儀表板（EMA 576 / 676）</title>
   <style>
     :root {
-      --bg: #0b0f17;
-      --panel: #131a26;
-      --panel-2: #192232;
-      --border: #263248;
+      --bg: #070b12;
+      --panel: #0e1522;
+      --panel-2: #131c2e;
+      --border: #202d46;
       --text: #e6edf7;
-      --muted: #8b9bb4;
+      --muted: #8fa1bf;
       --green: #16c784;
-      --green-soft: rgba(22, 199, 132, 0.14);
       --red: #ea3943;
-      --red-soft: rgba(234, 57, 67, 0.14);
+      --cyan: #38bdf8;
       --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --blue: #38bdf8;
+      --neon-green: #4ade80;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      padding: 20px;
+      line-height: 1.45;
     }
-
-    .container {
-      max-width: 1360px;
-      margin: 0 auto;
-    }
-
-    header {
+    .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+      padding: 14px 20px;
       background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
-
-    header h1 {
-      font-size: 1.25rem;
+    .title-block h1 {
+      margin: 0;
+      font-size: 18px;
       font-weight: 700;
     }
-
-    .meta {
+    .title-block .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .meta-block {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
-      font-size: 0.875rem;
-      color: var(--muted);
-    }
-
-    .badge {
-      display: inline-flex;
       align-items: center;
-      padding: 3px 10px;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .pill {
+      padding: 4px 10px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    button.btn {
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
       font-weight: 600;
     }
+    button.btn:hover { background: #2563eb; }
 
-    .badge-green {
-      background: var(--green-soft);
-      color: var(--green);
-    }
-
-    .badge-red {
-      background: var(--red-soft);
-      color: var(--red);
-    }
-
-    .badge-amber {
-      background: var(--amber-soft);
-      color: var(--amber);
-    }
-
-    .toolbar {
+    .filter-bar {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
       gap: 8px;
+      padding: 10px 20px;
+      background: #0a101b;
+      border-bottom: 1px solid var(--border);
     }
-
-    button {
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: #172554;
+      color: #fff;
+      border-color: #3b82f6;
+    }
+    .search-input {
+      margin-left: auto;
       background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.875rem;
-      transition: all 0.15s ease;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      width: 200px;
     }
 
-    button:hover {
-      border-color: var(--blue);
-    }
-
-    button.active {
-      background: var(--blue);
-      color: #071019;
-      border-color: var(--blue);
-      font-weight: 700;
-    }
-
-    .grid {
+    .main-grid {
       display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 16px;
+      grid-template-columns: 360px 1fr;
+      min-height: calc(100vh - 110px);
+    }
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
     }
 
-    @media (max-width: 980px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
+    .list-pane {
+      border-right: 1px solid var(--border);
       background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
     }
-
-    .card-title {
-      font-size: 1rem;
-      font-weight: 700;
-      margin-bottom: 12px;
+    .stock-item {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      cursor: pointer;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.875rem;
+    .stock-item:hover { background: rgba(59, 130, 246, 0.12); }
+    .stock-item.active { background: rgba(59, 130, 246, 0.22); border-left: 3px solid var(--cyan); }
+    .sym-line { font-weight: 700; font-size: 13px; }
+    .name-line { font-size: 12px; color: var(--muted); }
+    .stage-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      display: inline-block;
+      margin-top: 3px;
     }
+    .price-col { text-align: right; font-size: 13px; font-weight: 700; }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
 
-    th, td {
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
+    .detail-pane {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-
-    th {
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.8rem;
-    }
-
-    tbody tr {
-      cursor: pointer;
-      transition: background 0.12s ease;
-    }
-
-    tbody tr:hover {
-      background: var(--panel-2);
-    }
-
-    tbody tr.selected {
-      background: rgba(56, 189, 248, 0.12);
-    }
-
-    .num {
-      font-variant-numeric: tabular-nums;
-    }
-
-    .pos {
-      color: var(--green);
-      font-weight: 600;
-    }
-
-    .neg {
-      color: var(--red);
-      font-weight: 600;
-    }
-
-    .detail-box {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-      background: var(--panel-2);
-      padding: 12px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-    }
-
-    .detail-item span {
-      display: block;
-      color: var(--muted);
-      font-size: 0.76rem;
-    }
-
-    canvas {
-      width: 100%;
-      height: 300px;
-      background: #0d131d;
+    .detail-header {
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .headline-box {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .chart-card {
+      background: #05080f;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      position: relative;
+    }
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+
+    .chart-stage-wrap {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 12px;
+      align-items: stretch;
+    }
+    @media (max-width: 1100px) {
+      .chart-stage-wrap { grid-template-columns: 1fr; }
+    }
+    canvas {
+      width: 100%;
+      height: 410px;
+      background: #060a12;
+      border-radius: 8px;
+      border: 1px solid #182235;
       display: block;
     }
 
-    .legend {
+    .side-cards {
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 10px;
-      font-size: 0.78rem;
-      color: var(--muted);
+      flex-direction: column;
+      gap: 10px;
     }
-
-    .empty-state {
-      text-align: center;
-      padding: 36px 16px;
-      color: var(--muted);
-      font-size: 0.9rem;
+    .stat-box, .plan-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
     }
-
-    .disclaimer {
-      margin-top: 16px;
+    .box-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 4px;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin: 4px 0;
+    }
+    .kv-label { color: var(--muted); }
+    .kv-val { font-weight: 700; }
+    .plan-line {
+      font-size: 12px;
+      margin-bottom: 6px;
+      color: #dbeafe;
+    }
+    .risk-line {
+      font-size: 12px;
+      color: #fca5a5;
+      margin-top: 6px;
+    }
+    .error-banner {
+      background: rgba(234, 57, 67, 0.15);
+      border: 1px solid var(--red);
+      color: #fecaca;
       padding: 12px 16px;
-      border-radius: 10px;
-      background: rgba(245, 158, 11, 0.08);
-      border: 1px solid rgba(245, 158, 11, 0.25);
-      color: #fcd34d;
-      font-size: 0.8rem;
+      border-radius: 8px;
+      font-size: 13px;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div>
-        <h1>港股通「看大做小」多均線選股儀表板</h1>
-        <div class="meta" style="margin-top: 4px;">
-          <span>週期：港股日線（AkShare 新浪前復權）</span>
-          <span>均線結構：EMA 5 / 10 / 20 · 亮燈線 EMA60 · Vegas 隧道 EMA144 / 169</span>
-        </div>
-      </div>
-      <div class="meta">
-        <span id="updatedAt">更新時間：讀取中...</span>
-        <span id="scanSummary">掃描狀態：--</span>
-      </div>
-    </header>
-
-    <div class="toolbar">
-      <div class="filters">
-        <button class="active" data-stage="ALL">全部信號</button>
-        <button data-stage="STAGE_2">階段二：放量起爆</button>
-        <button data-stage="STAGE_3">階段三：回踩亮燈線</button>
-        <button data-stage="STAGE_1">階段一：均線黏合蓄勢</button>
-      </div>
-      <button id="refreshBtn">重新讀取 signals.json</button>
+  <div class="topbar">
+    <div class="title-block">
+      <h1>港股通多均線選股儀表板（綠升紅跌）</h1>
+      <div class="sub">週期：港股日線 · 中期亮燈線 EMA60 · 長期雙色均線帶 EMA576 / 676 · 布林通道</div>
     </div>
-
-    <div class="grid">
-      <div class="card">
-        <div class="card-title">
-          <span>符合條件標的</span>
-          <span id="matchedBadge" class="badge badge-green">0 檔</span>
-        </div>
-        <div id="tableContainer"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">
-          <span id="detailTitle">多均線結構詳情</span>
-          <span id="detailStageBadge" class="badge badge-amber">--</span>
-        </div>
-        <div id="detailContent">
-          <div class="empty-state">尚未取得最新盤中資料，請先執行掃描產生 <code>data/signals.json</code>。</div>
-        </div>
-      </div>
+    <div class="meta-block">
+      <span class="pill" id="updatedAt">更新時間：載入中...</span>
+      <span class="pill" id="scanStats">掃描：-</span>
+      <button class="btn" onclick="loadSignals(true)">重新讀取 signals.json</button>
     </div>
+  </div>
 
-    <div class="disclaimer">
-      <strong>風險與數據提示：</strong>本儀表板資料來源為 <code>./data/signals.json</code>，僅供技術型態篩選與學習研究，不構成投資建議。行情源可能存在延遲或缺漏，實際下單報價與止損執行請一律以券商實盤為準。
+  <div class="filter-bar">
+    <button class="tab-btn active" data-stage="ALL" onclick="setStage('ALL', this)">全部信號</button>
+    <button class="tab-btn" data-stage="階段二" onclick="setStage('階段二', this)">階段二：放量起爆</button>
+    <button class="tab-btn" data-stage="階段三" onclick="setStage('階段三', this)">階段三：回踩亮燈線</button>
+    <button class="tab-btn" data-stage="階段一" onclick="setStage('階段一', this)">階段一：均線黏合蓄勢</button>
+    <input class="search-input" id="searchInput" type="text" placeholder="搜尋代號或名稱..." oninput="renderList()" />
+  </div>
+
+  <div class="main-grid">
+    <div class="list-pane" id="stockList"></div>
+
+    <div class="detail-pane">
+      <div id="errorBox" class="error-banner" style="display:none;"></div>
+
+      <div class="detail-header">
+        <div>
+          <div id="detailTitle" style="font-size:16px;font-weight:700;">請選擇股票</div>
+          <div id="detailHeadline" class="headline-box"></div>
+        </div>
+        <div id="detailBadge" class="pill">-</div>
+      </div>
+
+      <div class="chart-card">
+        <div class="legend-bar">
+          <span class="legend-item"><span class="swatch" style="background:#16c784;"></span>陽線（綠升）</span>
+          <span class="legend-item"><span class="swatch" style="background:#ea3943;"></span>陰線（紅跌）</span>
+          <span class="legend-item"><span class="swatch" style="background:#4ade80;height:4px;"></span>中期亮燈線（EMA60）</span>
+          <span class="legend-item"><span class="swatch" style="background:#f59e0b;"></span>長期雙色帶（EMA576 / 676）</span>
+          <span class="legend-item"><span class="swatch" style="background:#38bdf8;"></span>布林通道上下軌</span>
+        </div>
+
+        <div class="chart-stage-wrap">
+          <canvas id="klineCanvas" width="900" height="410"></canvas>
+
+          <div class="side-cards">
+            <div class="stat-box">
+              <div class="box-title">盤面與均線數值</div>
+              <div class="kv-row"><span class="kv-label">日期</span><span class="kv-val" id="stDate">-</span></div>
+              <div class="kv-row"><span class="kv-label">收盤價</span><span class="kv-val" id="stClose">-</span></div>
+              <div class="kv-row"><span class="kv-label">亮燈線 (EMA60)</span><span class="kv-val" id="stLife" style="color:#4ade80;">-</span></div>
+              <div class="kv-row"><span class="kv-label">長期帶 (576/676)</span><span class="kv-val" id="stLong" style="color:#fbbf24;">-</span></div>
+              <div class="kv-row"><span class="kv-label">布林上 / 下軌</span><span class="kv-val" id="stBoll" style="color:#38bdf8;">-</span></div>
+            </div>
+
+            <div class="plan-box">
+              <div class="box-title">量化入市與風控執行建議</div>
+              <div class="plan-line" id="planBuyZone">-</div>
+              <div class="plan-line" id="planEntry">-</div>
+              <div class="risk-line" id="planRisk">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -309,356 +328,203 @@
     let currentStage = "ALL";
     let selectedSymbol = null;
 
-    function formatSymbol(sym) {
-      const s = String(sym || "").trim().toUpperCase();
-      if (!s) return "--";
-      return s.endsWith(".HK") ? s : `${s}.HK`;
-    }
-
-    function normalizeStageKey(stageText) {
-      const t = String(stageText || "");
-      if (t.includes("階段二") || t.includes("STAGE_2")) return "STAGE_2";
-      if (t.includes("階段三") || t.includes("STAGE_3")) return "STAGE_3";
-      return "STAGE_1";
-    }
-
-    function stageBadgeClass(stageText) {
-      const key = normalizeStageKey(stageText);
-      if (key === "STAGE_2") return "badge-green";
-      if (key === "STAGE_3") return "badge-amber";
-      return "badge-red";
-    }
-
-    function getStopRef(item) {
-      const e144 = Number(item.ema144_1m);
-      const e169 = Number(item.ema169_1m);
-      const e60 = Number(item.ema60_1m);
-      if (!Number.isNaN(e144) && !Number.isNaN(e169)) return Math.min(e144, e169);
-      if (!Number.isNaN(e60)) return e60 * 0.95;
-      return NaN;
-    }
-
-    function calcDiffPct(price, target) {
-      const p = Number(price);
-      const t = Number(target);
-      if (!p || Number.isNaN(t) || p <= 0) return "--";
-      const pct = ((t - p) / p) * 100;
-      return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
-    }
-
-    function getSignalNote(item) {
-      const st = String(item.stage || "");
-      if (st.includes("階段二")) {
-        return "🟢 階段二訊號：短均線多頭排列且現價企穩 EMA5 附近，留意放量突破延續";
-      }
-      if (st.includes("階段三")) {
-        return "🟠 階段三訊號：回踩亮燈線 (EMA60) 或 Vegas 隧道附近，留意承接與止跌";
-      }
-      return "🔵 階段一訊號：均線處於黏合／蓄勢觀察期，等待方向或突破確認";
-    }
-
-    async function loadSignals() {
-      const updatedEl = document.getElementById("updatedAt");
-      const summaryEl = document.getElementById("scanSummary");
+    async function loadSignals(force = false) {
+      const errBox = document.getElementById("errorBox");
+      errBox.style.display = "none";
       try {
-        const res = await fetch(`./data/signals.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+        const url = "./data/signals.json" + (force ? "?t=" + Date.now() : "");
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
         const data = await res.json();
         allSignals = Array.isArray(data.signals) ? data.signals : [];
-        updatedEl.textContent = `更新時間：${data.updated_at || "未知"}`;
-        summaryEl.textContent = `已掃描 ${data.total_scanned ?? 0} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔`;
-
-        if (allSignals.length > 0 && !allSignals.some(s => s.symbol === selectedSymbol)) {
-          selectedSymbol = allSignals[0].symbol;
+        document.getElementById("updatedAt").textContent = "更新時間：" + (data.updated_at || "-");
+        document.getElementById("scanStats").textContent =
+          `掃描 ${data.total_scanned ?? "-"} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔`;
+        renderList();
+        if (allSignals.length > 0) {
+          const target = allSignals.find(s => s.symbol === selectedSymbol) || allSignals[0];
+          selectStock(target.symbol);
         }
-        render();
       } catch (err) {
-        allSignals = [];
-        selectedSymbol = null;
-        updatedEl.textContent = "更新時間：尚未取得最新資料";
-        summaryEl.textContent = "掃描狀態：無可用資料";
-        render(`無法載入 ./data/signals.json（${err.message}）。請確認已更新 data/signals.json。`);
+        errBox.style.display = "block";
+        errBox.textContent = "無法載入 ./data/signals.json（" + err.message + "）。請確認已更新 data/signals.json。";
       }
     }
 
-    function render(errorMessage = "") {
-      const filtered = currentStage === "ALL"
-        ? allSignals
-        : allSignals.filter(item => normalizeStageKey(item.stage) === currentStage);
+    function setStage(stage, btn) {
+      currentStage = stage;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderList();
+    }
 
-      document.getElementById("matchedBadge").textContent = `${filtered.length} 檔`;
+    function renderList() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const filtered = allSignals.filter(item => {
+        const stageOk = currentStage === "ALL" || (item.stage || "").includes(currentStage);
+        const searchOk = !q ||
+          (item.symbol || "").toLowerCase().includes(q) ||
+          (item.name || "").toLowerCase().includes(q);
+        return stageOk && searchOk;
+      });
 
-      const tableContainer = document.getElementById("tableContainer");
-      if (errorMessage) {
-        tableContainer.innerHTML = `<div class="empty-state">${errorMessage}</div>`;
-      } else if (filtered.length === 0) {
-        tableContainer.innerHTML = `<div class="empty-state">目前篩選條件下無符合信號的標的。</div>`;
-      } else {
-        const rows = filtered.map(item => {
-          const isSelected = item.symbol === selectedSymbol ? "selected" : "";
-          const stopRef = getStopRef(item);
-          const diffPct = calcDiffPct(item.price, stopRef);
-          const ema60Val = Number(item.ema60_1m);
-          const ema20Val = Number(item.ema20_1m);
-
-          return `
-            <tr class="${isSelected}" data-symbol="${item.symbol}">
-              <td><strong>${formatSymbol(item.symbol)}</strong><br><small style="color:var(--muted)">${item.name || ""}</small></td>
-              <td class="num">${Number(item.price).toFixed(3)}</td>
-              <td><span class="badge ${stageBadgeClass(item.stage)}">${item.stage || "未分類"}</span></td>
-              <td class="num">${Number.isNaN(ema60Val) ? "--" : ema60Val.toFixed(3)}</td>
-              <td class="num neg">${Number.isNaN(stopRef) ? "--" : stopRef.toFixed(3)}<br><small>(${diffPct})</small></td>
-              <td class="num">${Number.isNaN(ema20Val) ? "--" : ema20Val.toFixed(3)}</td>
-            </tr>
-          `;
-        }).join("");
-
-        tableContainer.innerHTML = `
-          <table>
-            <thead>
-              <tr>
-                <th>代碼 / 名稱</th>
-                <th>最新價</th>
-                <th>信號階段</th>
-                <th>亮燈線(EMA60)</th>
-                <th>Vegas參考</th>
-                <th>EMA20</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
+      const listEl = document.getElementById("stockList");
+      listEl.innerHTML = "";
+      filtered.forEach(item => {
+        const div = document.createElement("div");
+        div.className = "stock-item" + (item.symbol === selectedSymbol ? " active" : "");
+        const chg = Number(item.chg_pct || 0);
+        const chgCls = chg >= 0 ? "up" : "down";
+        const chgSign = chg >= 0 ? "+" : "";
+        div.innerHTML = `
+          <div>
+            <div class="sym-line">${item.symbol}</div>
+            <div class="name-line">${item.name || ""}</div>
+            <span class="stage-badge">${item.stage || ""}</span>
+          </div>
+          <div class="price-col">
+            <div class="${chgCls}">${Number(item.price).toFixed(3)}</div>
+            <div class="${chgCls}" style="font-size:11px;">${chgSign}${chg.toFixed(2)}%</div>
+          </div>
         `;
-
-        tableContainer.querySelectorAll("tbody tr").forEach(tr => {
-          tr.addEventListener("click", () => {
-            selectedSymbol = tr.dataset.symbol;
-            render();
-          });
-        });
-      }
-
-      renderDetail();
+        div.onclick = () => selectStock(item.symbol);
+        listEl.appendChild(div);
+      });
     }
 
-    function renderDetail() {
-      const detailTitle = document.getElementById("detailTitle");
-      const detailBadge = document.getElementById("detailStageBadge");
-      const detailContent = document.getElementById("detailContent");
+    function selectStock(symbol) {
+      selectedSymbol = symbol;
+      renderList();
+      const item = allSignals.find(s => s.symbol === symbol);
+      if (!item) return;
 
-      const item = allSignals.find(s => s.symbol === selectedSymbol) || null;
-      if (!item) {
-        detailTitle.textContent = "多均線結構詳情";
-        detailBadge.textContent = "--";
-        detailBadge.className = "badge badge-amber";
-        detailContent.innerHTML = `<div class="empty-state">尚未取得最新資料，請先執行掃描產生 <code>data/signals.json</code>。</div>`;
-        return;
-      }
+      document.getElementById("detailTitle").textContent = `${item.symbol} ${item.name || ""} · 現價 ${Number(item.price).toFixed(3)}`;
+      document.getElementById("detailHeadline").textContent = item.headline || item.setup || "";
+      document.getElementById("detailBadge").textContent = item.stage || "-";
 
-      const stopRef = getStopRef(item);
-      const hasCandles = Array.isArray(item.candles) && item.candles.length > 0;
+      const stats = item.panel_stats || {};
+      document.getElementById("stDate").textContent = stats.time || "-";
+      document.getElementById("stClose").textContent = Number(item.price).toFixed(3);
+      document.getElementById("stLife").textContent = Number(item.ema60_1m || 0).toFixed(3);
+      document.getElementById("stLong").textContent = stats.long_band || `${item.ema576_1m ?? "-"} / ${item.ema676_1m ?? "-"}`;
+      document.getElementById("stBoll").textContent =
+        (item.boll_upper != null && item.boll_lower != null)
+          ? `${Number(item.boll_upper).toFixed(3)} / ${Number(item.boll_lower).toFixed(3)}`
+          : "-";
 
-      detailTitle.textContent = `${formatSymbol(item.symbol)} ${item.name || ""}（現價 ${Number(item.price).toFixed(3)}）`;
-      detailBadge.textContent = item.stage || "未分類";
-      detailBadge.className = `badge ${stageBadgeClass(item.stage)}`;
+      const plan = item.trade_plan || {};
+      document.getElementById("planBuyZone").textContent = plan.buy_zone ? `建議買入區間：${plan.buy_zone}` : "";
+      document.getElementById("planEntry").textContent = plan.entry_rule || "";
+      document.getElementById("planRisk").textContent = plan.risk_rule || "";
 
-      detailContent.innerHTML = `
-        <div style="background:var(--panel-2);border-left:3px solid var(--blue);padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:0.84rem;">
-          <strong>訊號提示：</strong>${getSignalNote(item)}
-        </div>
-        <div class="detail-box">
-          <div class="detail-item"><span>結構說明</span><strong>${item.setup || item.stage || "--"}</strong></div>
-          <div class="detail-item"><span>Vegas 參考底</span><strong class="neg">${Number.isNaN(stopRef) ? "--" : stopRef.toFixed(3)} (${calcDiffPct(item.price, stopRef)})</strong></div>
-          <div class="detail-item"><span>EMA 5 / 10 / 20</span><strong>${Number(item.ema5_1m ?? 0).toFixed(3)} / ${Number(item.ema10_1m ?? 0).toFixed(3)} / ${Number(item.ema20_1m ?? 0).toFixed(3)}</strong></div>
-          <div class="detail-item"><span>EMA 144 / 169</span><strong>${Number(item.ema144_1m ?? 0).toFixed(3)} / ${Number(item.ema169_1m ?? 0).toFixed(3)}</strong></div>
-          <div class="detail-item"><span>距 EMA60</span><strong>${item.dist_ema60_pct ?? "--"}%</strong></div>
-          <div class="detail-item"><span>亮燈線 (EMA60)</span><strong class="pos">${Number(item.ema60_1m ?? 0).toFixed(3)}</strong></div>
-        </div>
-        <canvas id="chartCanvas"></canvas>
-        <div class="legend">
-          ${hasCandles
-            ? `
-              <span style="color:#16c784;">■ 陽燭（收 ≥ 開）</span>
-              <span style="color:#ea3943;">■ 陰燭（收 ＜ 開）</span>
-              <span style="color:#e040fb;">-- EMA 60</span>
-              <span style="color:#f59e0b;">-- EMA 144</span>
-            `
-            : `
-              <span>— 現價</span>
-              <span style="color:#16c784;">— EMA 5</span>
-              <span style="color:#eab308;">-- EMA 10</span>
-              <span style="color:#38bdf8;">— EMA 20</span>
-              <span style="color:#e040fb;">— EMA 60</span>
-              <span style="color:#f59e0b;">-- EMA 144 / 169</span>
-            `
-          }
-        </div>
-      `;
-
-      if (hasCandles) {
-        drawCandlestickChart(item.candles, item);
-      } else {
-        drawEmaLevels(item);
-      }
+      drawChart(item);
     }
 
-    function drawCandlestickChart(candles, item) {
-      const canvas = document.getElementById("chartCanvas");
-      if (!canvas) return;
-
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(Math.floor(rect.width || 560), 300);
-      const h = Math.max(Math.floor(rect.height || 300), 220);
-      canvas.width = w;
-      canvas.height = h;
-
+    function drawChart(item) {
+      const canvas = document.getElementById("klineCanvas");
       const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      const lows = candles.map(c => Number(c.low)).filter(v => !Number.isNaN(v) && v > 0);
-      const highs = candles.map(c => Number(c.high)).filter(v => !Number.isNaN(v) && v > 0);
-      if (!lows.length || !highs.length) {
-        drawEmaLevels(item);
-        return;
+      const candles = Array.isArray(item.candles) ? item.candles : [];
+      if (!candles.length) return;
+
+      const pad = { top: 20, right: 64, bottom: 28, left: 16 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      let vals = [];
+      candles.forEach(c => {
+        if (c.low != null) vals.push(Number(c.low));
+        if (c.high != null) vals.push(Number(c.high));
+        if (c.ema60 != null) vals.push(Number(c.ema60));
+        if (c.ema576 != null) vals.push(Number(c.ema576));
+        if (c.ema676 != null) vals.push(Number(c.ema676));
+        if (c.boll_upper != null) vals.push(Number(c.boll_upper));
+        if (c.boll_lower != null) vals.push(Number(c.boll_lower));
+      });
+      vals = vals.filter(v => Number.isFinite(v));
+      if (!vals.length) return;
+
+      let minV = Math.min(...vals);
+      let maxV = Math.max(...vals);
+      const margin = (maxV - minV) * 0.06 || 0.05;
+      minV -= margin;
+      maxV += margin;
+
+      const toY = v => pad.top + (1 - (v - minV) / (maxV - minV)) * plotH;
+      const stepX = plotW / candles.length;
+      const toX = i => pad.left + (i + 0.5) * stepX;
+
+      ctx.strokeStyle = "rgba(148,163,184,0.12)";
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.top + (plotH / 4) * g;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+
+        const priceLabel = maxV - ((maxV - minV) / 4) * g;
+        ctx.fillStyle = "#8fa1bf";
+        ctx.font = "11px sans-serif";
+        ctx.fillText(priceLabel.toFixed(2), w - pad.right + 6, y + 4);
       }
 
-      const rawMin = Math.min(...lows);
-      const rawMax = Math.max(...highs);
-      const pad = (rawMax - rawMin) * 0.08 || rawMax * 0.03 || 0.01;
-      const minVal = rawMin - pad;
-      const maxVal = rawMax + pad;
-      const span = maxVal - minVal || 1;
+      function drawSeries(key, color, width = 1.6, dash = []) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        let started = false;
+        candles.forEach((c, i) => {
+          const val = Number(c[key]);
+          if (!Number.isFinite(val)) return;
+          const x = toX(i);
+          const y = toY(val);
+          if (!started) { ctx.moveTo(x, y); started = true; }
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
 
-      const padLeft = 14;
-      const padRight = 82;
-      const padY = 18;
-      const plotW = w - padLeft - padRight;
-      const plotH = h - padY * 2;
-      const stepX = plotW / candles.length;
-      const bodyW = Math.max(Math.min(stepX * 0.65, 10), 2);
+      drawSeries("boll_upper", "rgba(56, 189, 248, 0.55)", 1.2, [4, 3]);
+      drawSeries("boll_lower", "rgba(56, 189, 248, 0.55)", 1.2, [4, 3]);
+      drawSeries("ema576", "#f59e0b", 1.8);
+      drawSeries("ema676", "#ef4444", 1.8);
 
-      const yPos = val => h - padY - ((val - minVal) / span) * plotH;
+      ctx.save();
+      ctx.shadowColor = "#4ade80";
+      ctx.shadowBlur = 8;
+      drawSeries("ema60", "#4ade80", 2.4);
+      ctx.restore();
 
-      candles.forEach((c, idx) => {
-        const o = Number(c.open);
-        const hi = Number(c.high);
-        const lo = Number(c.low);
-        const cl = Number(c.close);
-        if ([o, hi, lo, cl].some(Number.isNaN)) return;
-
-        const cx = padLeft + idx * stepX + stepX / 2;
+      const bodyW = Math.max(2, Math.min(10, stepX * 0.58));
+      candles.forEach((c, i) => {
+        const o = Number(c.open), hVal = Number(c.high), lVal = Number(c.low), cl = Number(c.close);
+        if (![o, hVal, lVal, cl].every(Number.isFinite)) return;
         const isUp = cl >= o;
         const color = isUp ? "#16c784" : "#ea3943";
+        const x = toX(i);
 
         ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(cx, yPos(hi));
-        ctx.lineTo(cx, yPos(lo));
+        ctx.moveTo(x, toY(hVal));
+        ctx.lineTo(x, toY(lVal));
         ctx.stroke();
 
-        const topY = yPos(Math.max(o, cl));
-        const botY = yPos(Math.min(o, cl));
-        const rectH = Math.max(botY - topY, 1.5);
-
+        const topY = toY(Math.max(o, cl));
+        const botY = toY(Math.min(o, cl));
         ctx.fillStyle = color;
-        ctx.fillRect(cx - bodyW / 2, topY, bodyW, rectH);
-      });
-
-      const emaLines = [
-        { val: Number(item.ema60_1m), color: "#e040fb", label: "EMA60" },
-        { val: Number(item.ema144_1m), color: "#f59e0b", label: "EMA144" }
-      ];
-
-      emaLines.forEach(line => {
-        if (Number.isNaN(line.val) || line.val < minVal || line.val > maxVal) return;
-        const y = yPos(line.val);
-        ctx.save();
-        ctx.strokeStyle = line.color;
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.moveTo(padLeft, y);
-        ctx.lineTo(w - padRight, y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = line.color;
-        ctx.font = "11px sans-serif";
-        ctx.fillText(`${line.label} ${line.val.toFixed(2)}`, w - padRight + 6, y + 4);
-        ctx.restore();
+        ctx.fillRect(x - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
       });
     }
 
-    function drawEmaLevels(item) {
-      const canvas = document.getElementById("chartCanvas");
-      if (!canvas) return;
-
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(Math.floor(rect.width || 560), 300);
-      const h = Math.max(Math.floor(rect.height || 300), 220);
-      canvas.width = w;
-      canvas.height = h;
-
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, w, h);
-
-      const levels = [
-        { label: "現價", val: Number(item.price), color: "#e6edf7", dash: [] },
-        { label: "EMA5", val: Number(item.ema5_1m), color: "#16c784", dash: [] },
-        { label: "EMA10", val: Number(item.ema10_1m), color: "#eab308", dash: [4, 3] },
-        { label: "EMA20", val: Number(item.ema20_1m), color: "#38bdf8", dash: [] },
-        { label: "EMA60", val: Number(item.ema60_1m), color: "#e040fb", dash: [] },
-        { label: "EMA144", val: Number(item.ema144_1m), color: "#f59e0b", dash: [5, 3] },
-        { label: "EMA169", val: Number(item.ema169_1m), color: "#ea3943", dash: [2, 3] }
-      ].filter(x => !Number.isNaN(x.val) && x.val > 0);
-
-      if (!levels.length) return;
-
-      const rawMin = Math.min(...levels.map(x => x.val));
-      const rawMax = Math.max(...levels.map(x => x.val));
-      const baseSpan = rawMax - rawMin;
-      const margin = baseSpan > 0 ? baseSpan * 0.08 : Math.max(rawMax * 0.03, 0.005);
-      const minVal = rawMin - margin;
-      const maxVal = rawMax + margin;
-      const span = maxVal - minVal || 1;
-
-      const padLeft = 16;
-      const padRight = 145;
-      const padY = 20;
-
-      const yPos = val => h - padY - ((val - minVal) / span) * (h - padY * 2);
-
-      levels.forEach(lv => {
-        const y = yPos(lv.val);
-        ctx.save();
-        ctx.strokeStyle = lv.color;
-        ctx.lineWidth = lv.label === "現價" ? 2 : 1.4;
-        ctx.setLineDash(lv.dash);
-        ctx.beginPath();
-        ctx.moveTo(padLeft, y);
-        ctx.lineTo(w - padRight, y);
-        ctx.stroke();
-
-        ctx.setLineDash([]);
-        ctx.fillStyle = lv.color;
-        ctx.font = "11px sans-serif";
-        ctx.fillText(`${lv.label} ${lv.val.toFixed(3)}`, w - padRight + 8, y + 4);
-        ctx.restore();
-      });
-    }
-
-    document.querySelectorAll(".filters button").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentStage = btn.dataset.stage;
-        render();
-      });
-    });
-
-    document.getElementById("refreshBtn").addEventListener("click", loadSignals);
-    loadSignals();
+    loadSignals(false);
   </script>
 </body>
 </html>
