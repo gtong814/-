@@ -1,6 +1,7 @@
 {
-  "updated_at": "2026-12-04 13:43:44 HKT",
-  "total_scanned": 18,
+  "updated_at": "2026-12-04 13:50:43 HKT",
+  "total_scanned": 65,
+  "macro_passed": 0,
   "matched_count": 0,
   "signals": []
 }
