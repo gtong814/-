@@ -3,20 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通多均線選股儀表板（TradingView 實戰視角）</title>
+  <title>港股通多均線選股儀表板（S2 / S3 結構視角）</title>
   <style>
     :root {
-      --bg: #070b12;
-      --panel: #0d131f;
-      --panel-2: #131c2e;
-      --border: #22304a;
+      --bg: #060a11;
+      --panel: #0c121e;
+      --panel-2: #121b2d;
+      --border: #1e2c44;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --green: #16c784;
       --red: #ea3943;
       --cyan: #38bdf8;
       --amber: #f59e0b;
-      --purple: #a855f7;
       --neon: #4ade80;
     }
     * { box-sizing: border-box; }
@@ -32,14 +31,14 @@
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      padding: 9px 16px;
+      gap: 8px;
+      padding: 8px 14px;
       background: var(--panel);
       border-bottom: 1px solid var(--border);
     }
     .topbar h1 {
       margin: 0;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       color: #ffffff;
     }
@@ -51,22 +50,22 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       font-size: 11px;
     }
     .chip {
       background: var(--panel-2);
       border: 1px solid var(--border);
-      padding: 4px 9px;
-      border-radius: 6px;
+      padding: 3px 8px;
+      border-radius: 5px;
       color: #ffffff;
     }
     .btn {
       background: #2563eb;
       color: #ffffff;
       border: none;
-      padding: 5px 11px;
-      border-radius: 6px;
+      padding: 4px 10px;
+      border-radius: 5px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
@@ -78,16 +77,16 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      padding: 7px 16px;
-      background: #090e17;
+      padding: 6px 14px;
+      background: #080d16;
       border-bottom: 1px solid var(--border);
     }
     .tab {
       background: var(--panel);
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 6px;
+      padding: 4px 9px;
+      border-radius: 5px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
@@ -102,16 +101,16 @@
       background: var(--panel);
       color: #ffffff;
       border: 1px solid var(--border);
-      padding: 5px 10px;
-      border-radius: 6px;
+      padding: 4px 9px;
+      border-radius: 5px;
       font-size: 11px;
-      width: 170px;
+      width: 160px;
     }
 
     .layout {
       display: grid;
-      grid-template-columns: 235px 1fr;
-      min-height: calc(100vh - 84px);
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 76px);
     }
     @media (max-width: 900px) {
       .layout { grid-template-columns: 1fr; }
@@ -120,11 +119,11 @@
     .sidebar {
       background: var(--panel);
       border-right: 1px solid var(--border);
-      max-height: calc(100vh - 84px);
+      max-height: calc(100vh - 76px);
       overflow-y: auto;
     }
     .row-item {
-      padding: 8px 11px;
+      padding: 7px 10px;
       border-bottom: 1px solid rgba(255,255,255,0.05);
       display: flex;
       justify-content: space-between;
@@ -138,24 +137,24 @@
       border-left: 3px solid var(--cyan);
     }
     .code-txt { font-size: 12px; font-weight: 800; color: #ffffff; }
-    .name-txt { font-size: 11px; color: var(--muted); }
-    .stage-mini { font-size: 10px; color: var(--neon); margin-top: 2px; font-weight: 600; }
+    .name-txt { font-size: 10px; color: var(--muted); }
+    .stage-mini { font-size: 10px; color: var(--neon); margin-top: 1px; font-weight: 600; }
     .px-txt { text-align: right; font-size: 12px; font-weight: 800; }
     .up { color: var(--green); }
     .down { color: var(--red); }
 
     .workspace {
-      padding: 10px 14px;
+      padding: 8px 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
 
     .tv-frame {
-      background: #060a12;
+      background: #050911;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 8px 12px;
     }
     .tv-head {
       display: flex;
@@ -163,42 +162,39 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .tv-sym {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       color: #ffffff;
     }
     .tv-badge {
-      font-size: 11px;
-      padding: 2px 7px;
+      font-size: 10px;
+      padding: 2px 6px;
       border-radius: 4px;
       background: rgba(56, 189, 248, 0.16);
       color: var(--cyan);
       border: 1px solid rgba(56, 189, 248, 0.35);
       margin-left: 6px;
     }
-    .tv-price {
-      font-size: 17px;
-      font-weight: 800;
-    }
+    .tv-price { font-size: 16px; font-weight: 800; }
     .tv-subline {
-      font-size: 12px;
+      font-size: 11px;
       color: #e2e8f0;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .tv-legend {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 11px;
       font-size: 11px;
       color: #cbd5e1;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
-    .lg { display: inline-flex; align-items: center; gap: 5px; }
-    .sw { width: 13px; height: 3px; border-radius: 2px; display: inline-block; }
+    .lg { display: inline-flex; align-items: center; gap: 4px; }
+    .sw { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
 
     .tv-canvas-wrap {
       position: relative;
@@ -206,22 +202,22 @@
     }
     canvas {
       width: 100%;
-      height: 390px;
+      height: 455px;
       display: block;
       background: #050911;
       border-radius: 6px;
-      border: 1px solid #192438;
+      border: 1px solid #182336;
     }
 
     .tv-dash-panel {
       position: absolute;
-      right: 68px;
-      bottom: 34px;
-      width: 196px;
-      background: rgba(11, 17, 29, 0.94);
+      right: 66px;
+      bottom: 30px;
+      width: 192px;
+      background: rgba(10, 16, 28, 0.94);
       border: 1px solid #334155;
       border-radius: 6px;
-      padding: 7px 9px;
+      padding: 6px 9px;
       font-size: 11px;
       pointer-events: none;
     }
@@ -245,43 +241,36 @@
     .dp-v.c { color: var(--cyan); }
     .dp-v.a { color: var(--amber); }
 
-    .exec-card {
+    .exec-strip {
       background: var(--panel);
       border: 1px solid var(--border);
       border-left: 4px solid var(--cyan);
-      border-radius: 8px;
-      padding: 11px 14px;
-    }
-    .exec-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: #ffffff;
-      margin-bottom: 8px;
-    }
-    .exec-grid {
+      border-radius: 7px;
+      padding: 8px 12px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
+      font-size: 11px;
     }
     @media (max-width: 960px) {
-      .exec-grid { grid-template-columns: 1fr; }
+      .exec-strip { grid-template-columns: 1fr; }
     }
-    .exec-box {
+    .exec-item {
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 8px 10px;
+      border-radius: 5px;
+      padding: 6px 9px;
     }
-    .exec-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
-    .exec-val { font-size: 12px; font-weight: 700; color: #ffffff; line-height: 1.45; }
-    .exec-val.buy { color: var(--neon); }
-    .exec-val.stop { color: #fda4af; }
+    .exec-lbl { color: var(--muted); font-size: 10px; margin-bottom: 2px; }
+    .exec-txt { color: #ffffff; font-weight: 700; line-height: 1.4; }
+    .exec-txt.buy { color: var(--neon); }
+    .exec-txt.stop { color: #fda4af; }
 
     .err-box {
       background: rgba(234, 57, 67, 0.18);
       border: 1px solid var(--red);
       color: #ffffff;
-      padding: 9px 12px;
+      padding: 8px 12px;
       border-radius: 6px;
       font-size: 12px;
     }
@@ -290,8 +279,8 @@
 <body>
   <div class="topbar">
     <div>
-      <h1>港股通多均線選股儀表板（綠升紅跌 · TradingView 視角）</h1>
-      <div class="sub">日線結構 · EMA5 / 10 / 20 / 60（亮燈線） · EMA576 / 676 雙色帶 · 布林通道</div>
+      <h1>港股通多均線選股儀表板（綠升紅跌 · S2 / S3 結構視角）</h1>
+      <div class="sub">日線結構 · EMA5 / 10 / 20 / 60（亮燈線） · EMA576 / 676 雙色帶 · 布林通道 · S2/S3 標記</div>
     </div>
     <div class="meta-group">
       <span class="chip" id="updatedAt">更新時間：載入中...</span>
@@ -328,10 +317,11 @@
           <span class="lg"><span class="sw" style="background:#38bdf8;"></span>EMA20 / 布林</span>
           <span class="lg"><span class="sw" style="background:#c084fc;"></span>EMA10</span>
           <span class="lg"><span class="sw" style="background:#f59e0b;"></span>EMA576 / 676 雙色帶</span>
+          <span class="lg" style="color:#38bdf8;font-weight:700;">S2 / S3 波段低點</span>
         </div>
 
         <div class="tv-canvas-wrap">
-          <canvas id="tvCanvas" width="980" height="390"></canvas>
+          <canvas id="tvCanvas" width="980" height="455"></canvas>
 
           <div class="tv-dash-panel">
             <div class="dp-title"><span>Dashboard 面板</span><span id="dpStage">-</span></div>
@@ -345,21 +335,18 @@
         </div>
       </div>
 
-      <div class="exec-card">
-        <div class="exec-title">量化入市與風控執行建議</div>
-        <div class="exec-grid">
-          <div class="exec-box">
-            <div class="exec-label">建議買入區間</div>
-            <div class="exec-val buy" id="exBuyZone">載入中...</div>
-          </div>
-          <div class="exec-box">
-            <div class="exec-label">買點／執行條件</div>
-            <div class="exec-val" id="exEntry">載入中...</div>
-          </div>
-          <div class="exec-box">
-            <div class="exec-label">止損／風控參考</div>
-            <div class="exec-val stop" id="exRisk">載入中...</div>
-          </div>
+      <div class="exec-strip">
+        <div class="exec-item">
+          <div class="exec-lbl">建議買入區間</div>
+          <div class="exec-txt buy" id="exBuyZone">載入中...</div>
+        </div>
+        <div class="exec-item">
+          <div class="exec-lbl">買點／執行條件</div>
+          <div class="exec-txt" id="exEntry">載入中...</div>
+        </div>
+        <div class="exec-item">
+          <div class="exec-lbl">止損／風控參考</div>
+          <div class="exec-txt stop" id="exRisk">載入中...</div>
         </div>
       </div>
     </div>
@@ -543,7 +530,7 @@
 
       let minV = Math.min(...vals);
       let maxV = Math.max(...vals);
-      const padV = (maxV - minV) * 0.06 || 0.05;
+      const padV = (maxV - minV) * 0.07 || 0.05;
       minV -= padV;
       maxV += padV;
 
@@ -551,7 +538,6 @@
       const stepX = plotW / candles.length;
       const toX = i => pad.left + (i + 0.5) * stepX;
 
-      // 格線與右軸價格
       ctx.strokeStyle = "rgba(148,163,184,0.12)";
       ctx.lineWidth = 1;
       for (let g = 0; g <= 5; g++) {
@@ -567,7 +553,6 @@
         ctx.fillText(lbl.toFixed(2), w - pad.right + 6, y + 4);
       }
 
-      // 長期雙色帶（EMA576 / 676）
       for (let i = 0; i < candles.length - 1; i++) {
         const a1 = Number(candles[i].ema576), b1 = Number(candles[i].ema676);
         const a2 = Number(candles[i + 1].ema576), b2 = Number(candles[i + 1].ema676);
@@ -604,22 +589,19 @@
         drawArr(candles.map(c => Number(c[key])), color, width, dash);
       }
 
-      // 布林上下軌、EMA10、EMA20、長期帶邊界
       drawKey("boll_upper", "rgba(56, 189, 248, 0.45)", 1.1, [3, 3]);
       drawKey("boll_lower", "rgba(56, 189, 248, 0.45)", 1.1, [3, 3]);
-      drawArr(ema10Arr, "rgba(192, 132, 252, 0.8)", 1.25);
-      drawArr(ema20Arr, "rgba(56, 189, 248, 0.85)", 1.35);
+      drawArr(ema10Arr, "rgba(192, 132, 252, 0.85)", 1.25);
+      drawArr(ema20Arr, "rgba(56, 189, 248, 0.9)", 1.35);
       drawKey("ema576", "rgba(22, 199, 132, 0.7)", 1.3);
       drawKey("ema676", "rgba(234, 57, 67, 0.7)", 1.3);
 
-      // 中期亮燈線 EMA60（發光效果）
       ctx.save();
       ctx.shadowColor = "#4ade80";
       ctx.shadowBlur = 9;
       drawKey("ema60", "#4ade80", 2.4);
       ctx.restore();
 
-      // 綠升紅跌蠟燭
       const bodyW = Math.max(2.5, Math.min(10, stepX * 0.56));
       candles.forEach((c, i) => {
         const o = Number(c.open), hi = Number(c.high), lo = Number(c.low), cl = Number(c.close);
@@ -641,26 +623,31 @@
         ctx.fillRect(x - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
       });
 
-      // 波段轉折／回踩標記（S1/S2/S3 風格）
-      let swingIdx = 1;
+      // 波段結構標記（S2, S3...）
+      const pivots = [];
       for (let i = 2; i < candles.length - 2; i++) {
         const lPrev2 = Number(candles[i - 2].low), lPrev1 = Number(candles[i - 1].low);
         const lCur = Number(candles[i].low);
         const lNext1 = Number(candles[i + 1].low), lNext2 = Number(candles[i + 2].low);
         if ([lPrev2, lPrev1, lCur, lNext1, lNext2].every(Number.isFinite)) {
           if (lCur <= lPrev1 && lCur <= lPrev2 && lCur <= lNext1 && lCur <= lNext2) {
-            const x = toX(i);
-            const y = toY(lCur) + 13;
-            ctx.fillStyle = "#38bdf8";
-            ctx.font = "bold 10px sans-serif";
-            ctx.textAlign = "center";
-            ctx.fillText(`S${swingIdx++}`, x, Math.min(h - pad.bottom - 2, y));
+            pivots.push({ idx: i, low: lCur });
           }
         }
       }
-      ctx.textAlign = "left";
 
-      // 底部日期標籤
+      pivots.forEach((p, idx) => {
+        const labelNum = idx + 2; // 由 S2 開始，貼近你張圖嘅 S2 / S3 標記
+        const x = toX(p.idx);
+        const y = toY(p.low) + 14;
+        ctx.save();
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`S${labelNum}`, x, Math.min(h - pad.bottom - 2, y));
+        ctx.restore();
+      });
+
       ctx.fillStyle = "#94a3b8";
       ctx.font = "10px sans-serif";
       const labelStep = Math.max(1, Math.floor(candles.length / 6));
