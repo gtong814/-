@@ -2,16 +2,24 @@ name: HK Connect Multi-Timeframe Screener
 
 on:
   schedule:
-    # UTC 01:30 - 08:00 對應香港時間 09:30 - 16:00 (週一至週五)
-    - cron: "*/5 1-8 * * 1-5"
+    - cron: "*/5 1-3 * * 1-5"
+    - cron: "0 4 * * 1-5"
+    - cron: "*/5 5-7 * * 1-5"
+    - cron: "0 8 * * 1-5"
   workflow_dispatch:
+
+concurrency:
+  group: hk-connect-screener
+  cancel-in-progress: true
 
 permissions:
   contents: write
 
 jobs:
-  scan:
+  screen-hk-connect:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,16 +28,27 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-      - name: Run screener
+      - name: Run HK Connect screener
+        env:
+          TZ: Asia/Hong_Kong
         run: python main.py
 
-      - name: Commit and push signals.json
+      - name: Commit and push updated signals
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/signals.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Update HK Connect signals" && git push)
+
+          if git diff --staged --quiet; then
+            echo "No changes in data/signals.json; skipping commit."
+          else
+            git commit -m "chore: update HK Connect signals ($(TZ=Asia/Hong_Kong date '+%Y-%m-%d %H:%M HKT'))"
+            git push
+          fi
