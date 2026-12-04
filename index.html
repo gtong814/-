@@ -371,6 +371,10 @@
     let currentStage = "ALL";
     let selectedSymbol = null;
 
+    function sanitizeJsonText(rawText) {
+      return rawText.replace(/\b(NaN|Infinity|-Infinity)\b/g, "null");
+    }
+
     async function loadSignals(force = false) {
       const errBox = document.getElementById("errorBox");
       errBox.style.display = "none";
@@ -378,7 +382,8 @@
         const url = "./data/signals.json" + (force ? "?t=" + Date.now() : "");
         const res = await fetch(url);
         if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
+        const rawText = await res.text();
+        const data = JSON.parse(sanitizeJsonText(rawText));
         allSignals = Array.isArray(data.signals) ? data.signals : [];
         document.getElementById("updatedAt").textContent = "更新時間：" + (data.updated_at || "-");
         document.getElementById("scanStats").textContent =
