@@ -77,7 +77,59 @@ def fetch_ggt_universe() -> list[tuple[str, str]]:
         return []
 
 
+def load_excel_universe() -> list[tuple[str, str]]:
+    """優先從本地 Excel（ggt_list.xlsx）讀取港股通名單及中文簡稱"""
+    excel_candidates = [
+        os.path.join("data", "ggt_list.xlsx"),
+        "ggt_list.xlsx",
+    ]
+    for path in excel_candidates:
+        if not os.path.exists(path):
+            continue
+        try:
+            df = pd.read_excel(path, dtype=str)
+            if df is None or df.empty:
+                continue
+
+            code_col = None
+            name_col = None
+            for col in df.columns:
+                c = str(col).strip()
+                if any(k in c for k in ("代码", "代碼", "code", "Code", "symbol", "Symbol")):
+                    code_col = col
+                elif any(k in c for k in ("简称", "簡稱", "名称", "名稱", "name", "Name")):
+                    name_col = col
+
+            if code_col is None:
+                code_col = df.columns[0]
+            if name_col is None and len(df.columns) > 1:
+                name_col = df.columns[1]
+
+            items: list[tuple[str, str]] = []
+            seen: set[str] = set()
+            for _, row in df.iterrows():
+                sym = normalize_hk_symbol(row[code_col])
+                if not sym or sym in seen:
+                    continue
+                seen.add(sym)
+                raw_name = str(row[name_col]).strip() if name_col is not None else ""
+                name = raw_name if raw_name and raw_name.lower() != "nan" else f"港股 {sym.replace('.HK', '')}"
+                items.append((sym, name))
+
+            if items:
+                print(f"已載入 Excel 港股通名單 {path}：共 {len(items)} 檔")
+                return items
+        except Exception as e:
+            print(f"讀取 {path} 失敗（{e}），改用其他名單...")
+
+    return []
+
+
 def load_universe() -> list[tuple[str, str]]:
+    excel_items = load_excel_universe()
+    if excel_items:
+        return excel_items
+
     ggt_items = fetch_ggt_universe()
     if ggt_items:
         print(f"已成功載入完整港股通名單：共 {len(ggt_items)} 檔")
