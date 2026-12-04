@@ -18,7 +18,7 @@ permissions:
 jobs:
   screen-hk-connect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -38,17 +38,19 @@ jobs:
       - name: Run HK Connect screener
         env:
           TZ: Asia/Hong_Kong
-        run: python main.py
+        run: |
+          python build_500_universe.py
+          python main.py
 
       - name: Commit and push updated signals
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/signals.json
+          git add data/signals.json data/hk_connect_universe.json
 
           if git diff --staged --quiet; then
-            echo "No changes in data/signals.json; skipping commit."
+            echo "No changes; skipping commit."
           else
-            git commit -m "chore: update HK Connect signals ($(TZ=Asia/Hong_Kong date '+%Y-%m-%d %H:%M HKT'))"
+            git commit -m "chore: update HK Connect 500 universe and signals ($(TZ=Asia/Hong_Kong date '+%Y-%m-%d %H:%M HKT'))"
             git push
           fi
