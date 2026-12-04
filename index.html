@@ -346,6 +346,17 @@
       return `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
     }
 
+    function getSignalNote(item) {
+      const st = String(item.stage || "");
+      if (st.includes("階段二")) {
+        return "🟢 階段二訊號：短均線多頭排列且現價企穩 EMA5 附近，留意放量突破延續";
+      }
+      if (st.includes("階段三")) {
+        return "🟠 階段三訊號：回踩亮燈線 (EMA60) 或 Vegas 隧道附近，留意承接與止跌";
+      }
+      return "🔵 階段一訊號：均線處於黏合／蓄勢觀察期，等待方向或突破確認";
+    }
+
     async function loadSignals() {
       const updatedEl = document.getElementById("updatedAt");
       const summaryEl = document.getElementById("scanSummary");
@@ -451,6 +462,9 @@
       detailBadge.className = `badge ${stageBadgeClass(item.stage)}`;
 
       detailContent.innerHTML = `
+        <div style="background:var(--panel-2);border-left:3px solid var(--blue);padding:8px 12px;border-radius:8px;margin-bottom:10px;font-size:0.84rem;">
+          <strong>訊號提示：</strong>${getSignalNote(item)}
+        </div>
         <div class="detail-box">
           <div class="detail-item"><span>結構說明</span><strong>${item.setup || item.stage || "--"}</strong></div>
           <div class="detail-item"><span>Vegas 參考底</span><strong class="neg">${Number.isNaN(stopRef) ? "--" : stopRef.toFixed(3)} (${calcDiffPct(item.price, stopRef)})</strong></div>
@@ -459,12 +473,14 @@
           <div class="detail-item"><span>距 EMA60</span><strong>${item.dist_ema60_pct ?? "--"}%</strong></div>
           <div class="detail-item"><span>亮燈線 (EMA60)</span><strong class="pos">${Number(item.ema60_1m ?? 0).toFixed(3)}</strong></div>
         </div>
-        <canvas id="chartCanvas" width="600" height="300"></canvas>
+        <canvas id="chartCanvas"></canvas>
         <div class="legend">
           <span>— 現價</span>
-          <span style="color:#16c784;">— EMA 5 / 10</span>
+          <span style="color:#16c784;">— EMA 5</span>
+          <span style="color:#eab308;">-- EMA 10</span>
+          <span style="color:#38bdf8;">— EMA 20</span>
           <span style="color:#a855f7;">— EMA 60</span>
-          <span style="color:#f59e0b;">— EMA 144 / 169</span>
+          <span style="color:#f59e0b;">-- EMA 144 / 169</span>
         </div>
       `;
 
@@ -474,9 +490,14 @@
     function drawEmaLevels(item) {
       const canvas = document.getElementById("chartCanvas");
       if (!canvas) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(Math.floor(rect.width || 560), 300);
+      const h = Math.max(Math.floor(rect.height || 300), 220);
+      canvas.width = w;
+      canvas.height = h;
+
       const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
       const levels = [
@@ -491,12 +512,17 @@
 
       if (!levels.length) return;
 
-      const minVal = Math.min(...levels.map(x => x.val));
-      const maxVal = Math.max(...levels.map(x => x.val));
-      const padLeft = 18;
-      const padRight = 95;
-      const padY = 24;
-      const span = maxVal - minVal || Math.max(maxVal * 0.05, 0.01);
+      const rawMin = Math.min(...levels.map(x => x.val));
+      const rawMax = Math.max(...levels.map(x => x.val));
+      const baseSpan = rawMax - rawMin;
+      const margin = baseSpan > 0 ? baseSpan * 0.08 : Math.max(rawMax * 0.03, 0.005);
+      const minVal = rawMin - margin;
+      const maxVal = rawMax + margin;
+      const span = maxVal - minVal || 1;
+
+      const padLeft = 16;
+      const padRight = 145;
+      const padY = 20;
 
       const yPos = val => h - padY - ((val - minVal) / span) * (h - padY * 2);
 
@@ -504,7 +530,7 @@
         const y = yPos(lv.val);
         ctx.save();
         ctx.strokeStyle = lv.color;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = lv.label === "現價" ? 2 : 1.4;
         ctx.setLineDash(lv.dash);
         ctx.beginPath();
         ctx.moveTo(padLeft, y);
@@ -513,7 +539,7 @@
 
         ctx.setLineDash([]);
         ctx.fillStyle = lv.color;
-        ctx.font = "12px sans-serif";
+        ctx.font = "11px sans-serif";
         ctx.fillText(`${lv.label} ${lv.val.toFixed(3)}`, w - padRight + 8, y + 4);
         ctx.restore();
       });
