@@ -1,1375 +1,529 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" class="dark">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通「看大做小」量化選股儀表板 | HKEX Southbound Screener</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            gh: {
-              bg: '#0d1117',
-              card: '#161b22',
-              hover: '#1f242c',
-              border: '#30363d',
-              text: '#c9d1d9',
-              muted: '#8b949e',
-              green: '#2ea043',
-              brightGreen: '#3fb950',
-              neonGreen: '#00ff66',
-              red: '#f85149',
-              blue: '#58a6ff',
-              yellow: '#d29922',
-              purple: '#a371f7'
-            }
-          }
-        }
+  <title>港股通「看大做小」多均線選股儀表板</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192232;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --green: #16c784;
+      --green-soft: rgba(22, 199, 132, 0.14);
+      --red: #ea3943;
+      --red-soft: rgba(234, 57, 67, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --blue: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-green {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .badge-red {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .badge-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      border-color: var(--blue);
+    }
+
+    button.active {
+      background: var(--blue);
+      color: #071019;
+      border-color: var(--blue);
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .grid {
+        grid-template-columns: 1fr;
       }
     }
-  </script>
-  <style>
-    body {
-      background-color: #0d1117;
-      color: #c9d1d9;
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
     }
-    /* Custom scrollbar for GitHub Dark feel */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
-    ::-webkit-scrollbar-track {
-      background: #0d1117;
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
     }
-    ::-webkit-scrollbar-thumb {
-      background: #30363d;
-      border-radius: 4px;
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
     }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #484f58;
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
     }
-    .pulse-dot {
-      animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+
+    tbody tr {
+      cursor: pointer;
+      transition: background 0.12s ease;
     }
-    @keyframes pulse-ring {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(63, 185, 80, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(63, 185, 80, 0); }
+
+    tbody tr:hover {
+      background: var(--panel-2);
+    }
+
+    tbody tr.selected {
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pos {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .neg {
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    .detail-box {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+      background: var(--panel-2);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+    }
+
+    .detail-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    canvas {
+      width: 100%;
+      height: 300px;
+      background: #0d131d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .disclaimer {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      color: #fcd34d;
+      font-size: 0.8rem;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-gh-blue selection:text-white">
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>港股通「看大做小」多均線選股儀表板</h1>
+        <div class="meta" style="margin-top: 4px;">
+          <span>大週期：日線 ＋ 15m 多頭／支撐</span>
+          <span>小週期：1m 均線黏合 · 亮綠線(EMA60) · 長期帶(EMA144/169)</span>
+        </div>
+      </div>
+      <div class="meta">
+        <span id="updatedAt">更新時間：讀取中...</span>
+        <span id="scanSummary">掃描狀態：--</span>
+      </div>
+    </header>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-    <div class="bg-gh-card border border-gh-brightGreen text-white px-4 py-3 rounded-lg shadow-2xl flex items-center gap-3">
-      <svg class="w-5 h-5 text-gh-brightGreen shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-      </svg>
-      <span id="toast-msg" class="text-sm font-medium">操作成功</span>
+    <div class="toolbar">
+      <div class="filters">
+        <button class="active" data-stage="ALL">全部信號</button>
+        <button data-stage="STAGE_2_BREAKOUT">階段二：放量起爆</button>
+        <button data-stage="STAGE_3_PULLBACK">階段三：回踩亮綠線</button>
+        <button data-stage="STAGE_1_SQUEEZE">階段一：均線黏合蓄勢</button>
+      </div>
+      <button id="refreshBtn">重新讀取 signals.json</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">
+          <span>符合條件標的</span>
+          <span id="matchedBadge" class="badge badge-green">0 檔</span>
+        </div>
+        <div id="tableContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="detailTitle">1 分鐘均線結構詳情</span>
+          <span id="detailStageBadge" class="badge badge-amber">--</span>
+        </div>
+        <div id="detailContent">
+          <div class="empty-state">尚未取得最新盤中資料，請先執行 GitHub Actions 掃描產生 <code>data/signals.json</code>。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>風險與數據提示：</strong>本儀表板資料來源為自動化排程抓取之 <code>./data/signals.json</code>，僅供技術型態篩選與學習研究，不構成投資建議。免費行情源可能存在延遲或缺漏，實際下單報價與止損執行請一律以券商實盤為準。
     </div>
   </div>
 
-  <!-- Top GitHub Repository Style Navbar -->
-  <header class="bg-gh-card border-b border-gh-border sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
-        <!-- Repo Title & Breadcrumb -->
-        <div class="flex items-center gap-3">
-          <div class="p-2 bg-gh-bg border border-gh-border rounded-lg text-gh-brightGreen">
-            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
-              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"></path>
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-gh-blue font-semibold text-sm sm:text-base">quant-hkex</span>
-              <span class="text-gh-muted">/</span>
-              <h1 class="text-white font-bold text-base sm:text-lg tracking-tight">hkex-southbound-mtf-screener</h1>
-              <span class="px-2 py-0.5 text-xs font-medium bg-gh-bg border border-gh-border text-gh-muted rounded-full">Public</span>
-            </div>
-            <p class="text-xs text-gh-muted mt-0.5">港股通「看大做小」量化選股系統：日線/15m 多頭共振 + 1m 均線黏合與亮綠線起爆追蹤</p>
-          </div>
-        </div>
-
-        <!-- Action Buttons & Live Status -->
-        <div class="flex items-center gap-2 sm:gap-3 self-start md:self-auto">
-          <div class="flex items-center gap-2 px-3 py-1.5 bg-gh-bg border border-gh-border rounded-lg text-xs">
-            <span class="w-2 h-2 rounded-full bg-gh-brightGreen pulse-dot"></span>
-            <span class="text-gh-muted">HKEX 掃描引擎:</span>
-            <span id="last-scan-time" class="font-mono text-white font-medium">11:30 HKT</span>
-          </div>
-          <button onclick="triggerManualScan()" class="px-3 py-1.5 bg-gh-green hover:bg-gh-brightGreen text-white text-xs font-semibold rounded-lg border border-white/10 transition flex items-center gap-1.5 shadow-sm cursor-pointer">
-            <svg id="scan-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
-            </svg>
-            <span>立即重跑掃描</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Navigation Tabs -->
-      <nav class="flex gap-1 sm:gap-4 mt-2 -mb-px overflow-x-auto">
-        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn active flex items-center gap-2 px-3 py-2.5 text-sm font-medium border-b-2 border-gh-brightGreen text-white whitespace-nowrap cursor-pointer">
-          <svg class="w-4 h-4 text-gh-brightGreen" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-          </svg>
-          <span>即時選股儀表板 (Screener)</span>
-          <span id="badge-total-count" class="px-2 py-0.5 text-xs bg-gh-border text-white rounded-full font-mono">10</span>
-        </button>
-
-        <button onclick="switchTab('logic')" id="tab-logic" class="tab-btn flex items-center gap-2 px-3 py-2.5 text-sm font-medium border-b-2 border-transparent text-gh-muted hover:text-white whitespace-nowrap cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-          </svg>
-          <span>「看大做小」量化法則架構</span>
-        </button>
-
-        <button onclick="switchTab('github')" id="tab-github" class="tab-btn flex items-center gap-2 px-3 py-2.5 text-sm font-medium border-b-2 border-transparent text-gh-muted hover:text-white whitespace-nowrap cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-          </svg>
-          <span>GitHub Actions 與 Python 自動化源碼</span>
-        </button>
-      </nav>
-    </div>
-  </header>
-
-  <!-- Main Content Area -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-
-    <!-- ==================== TAB 1: DASHBOARD SCREENER ==================== -->
-    <section id="view-dashboard" class="space-y-6">
-      
-      <!-- Top KPI Summary Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-gh-card border border-gh-border rounded-xl p-4">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-gh-muted">港股通南向掃描池</span>
-            <span class="px-2 py-0.5 text-xs bg-gh-blue/10 text-gh-blue border border-gh-blue/20 rounded-md font-mono">HKEX</span>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-white font-mono">548</span>
-            <span class="text-xs text-gh-muted">隻合資格標的</span>
-          </div>
-          <div class="mt-2 text-xs text-gh-muted flex items-center gap-1">
-            <span class="text-gh-brightGreen">●</span> 已過濾日均成交額 &lt; 5,000萬 HKD
-          </div>
-        </div>
-
-        <div class="bg-gh-card border border-gh-border rounded-xl p-4">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-gh-muted">符合「看大做小」信號</span>
-            <span class="px-2 py-0.5 text-xs bg-gh-brightGreen/10 text-gh-brightGreen border border-gh-brightGreen/20 rounded-md font-mono">ACTIVE</span>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="kpi-matched" class="text-2xl font-bold text-gh-brightGreen font-mono">10</span>
-            <span class="text-xs text-gh-muted">隻進入觀察/買點區</span>
-          </div>
-          <div class="mt-2 text-xs text-gh-muted">
-            起爆突破: <span class="text-white font-mono">4</span> | 黏合蓄勢: <span class="text-white font-mono">3</span> | 回踩亮綠: <span class="text-white font-mono">3</span>
-          </div>
-        </div>
-
-        <div class="bg-gh-card border border-gh-border rounded-xl p-4">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-gh-muted">大週期共振環境 (HSI / HSTECH)</span>
-            <span class="px-2 py-0.5 text-xs bg-gh-green/20 text-gh-brightGreen rounded-md font-mono">BULLISH</span>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-white font-mono">+1.68%</span>
-            <span class="text-xs text-gh-brightGreen">15m 站穩長期雙色帶</span>
-          </div>
-          <div class="mt-2 text-xs text-gh-muted">
-            北水半日淨流入: <span class="text-gh-brightGreen font-mono">+48.6 億 HKD</span>
-          </div>
-        </div>
-
-        <div class="bg-gh-card border border-gh-border rounded-xl p-4">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-gh-muted">今日亮綠線策略勝率追蹤</span>
-            <span class="px-2 py-0.5 text-xs bg-gh-purple/10 text-gh-purple border border-gh-purple/20 rounded-md font-mono">BACKTEST</span>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span class="text-2xl font-bold text-white font-mono">76.4%</span>
-            <span class="text-xs text-gh-muted">盈虧比 1 : 3.2</span>
-          </div>
-          <div class="mt-2 text-xs text-gh-muted">
-            嚴格執行「跌破亮綠線移動止盈」
-          </div>
-        </div>
-      </div>
-
-      <!-- Filter Controls Bar -->
-      <div class="bg-gh-card border border-gh-border rounded-xl p-4 flex flex-col lg:flex-row gap-4 justify-between items-stretch lg:items-center">
-        <!-- Stage Filter Pills -->
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold text-gh-muted mr-1">入市階段篩選：</span>
-          <button onclick="setStageFilter('ALL')" data-stage="ALL" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-gh-blue text-white transition cursor-pointer">
-            全部標的 (10)
-          </button>
-          <button onclick="setStageFilter('BREAKOUT')" data-stage="BREAKOUT" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-gh-bg border border-gh-border text-gh-text hover:border-gh-brightGreen transition cursor-pointer">
-            🚀 階段二：放量起爆亮綠線 (4)
-          </button>
-          <button onclick="setStageFilter('PULLBACK')" data-stage="PULLBACK" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-gh-bg border border-gh-border text-gh-text hover:border-gh-brightGreen transition cursor-pointer">
-            🎯 階段三：回踩亮綠線低吸 (3)
-          </button>
-          <button onclick="setStageFilter('SQUEEZE')" data-stage="SQUEEZE" class="stage-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-gh-bg border border-gh-border text-gh-text hover:border-gh-yellow transition cursor-pointer">
-            ⏳ 階段一：均線黏合蓄勢 (3)
-          </button>
-        </div>
-
-        <!-- Search & Macro Filter -->
-        <div class="flex flex-col sm:flex-row gap-2">
-          <select id="macro-filter" onchange="renderTable()" class="bg-gh-bg border border-gh-border text-gh-text text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-gh-blue">
-            <option value="ALL">大週期：全部多頭共振</option>
-            <option value="DAILY_BULL">日線多頭 + 15m 突破</option>
-            <option value="M15_SUPPORT">日線支撐 + 15m 亮綠線上方</option>
-          </select>
-
-          <div class="relative">
-            <input type="text" id="search-input" oninput="renderTable()" placeholder="搜尋港股代碼或名稱 (如 01177, 騰訊)..." class="w-full sm:w-64 bg-gh-bg border border-gh-border text-white text-xs rounded-lg pl-8 pr-3 py-2 focus:outline-none focus:border-gh-blue placeholder-gh-muted">
-            <svg class="w-4 h-4 text-gh-muted absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-            </svg>
-          </div>
-        </div>
-      </div>
-
-      <!-- Main Split View: Stock Screener Table (Left) + Live 1m Multi-MA Chart Preview (Right) -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        
-        <!-- Left: Screener Data Table -->
-        <div class="xl:col-span-7 bg-gh-card border border-gh-border rounded-xl overflow-hidden shadow-lg">
-          <div class="px-4 py-3 border-b border-gh-border flex items-center justify-between bg-gh-bg/50">
-            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
-              <span>符合「看大做小」策略標的清單</span>
-              <span class="text-xs font-normal text-gh-muted">(點擊列可切換右側 1m 均線模擬圖)</span>
-            </h2>
-            <span class="text-xs font-mono text-gh-muted">單位: HKD</span>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-gh-border text-[11px] font-semibold uppercase tracking-wider text-gh-muted bg-gh-bg/30">
-                  <th class="py-3 px-3">代碼 / 名稱</th>
-                  <th class="py-3 px-3 text-right">現價 / 漲跌</th>
-                  <th class="py-3 px-3">大週期 (日線/15m)</th>
-                  <th class="py-3 px-3">1m 均線狀態</th>
-                  <th class="py-3 px-3">訊號階段</th>
-                  <th class="py-3 px-3 text-right">止損參考</th>
-                </tr>
-              </thead>
-              <tbody id="screener-tbody" class="divide-y divide-gh-border text-xs">
-                <!-- Rows injected via JS -->
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Right: Interactive 1m Multi-MA Chart Simulator -->
-        <div class="xl:col-span-5 bg-gh-card border border-gh-border rounded-xl overflow-hidden shadow-lg sticky top-20">
-          <!-- Chart Header -->
-          <div class="px-4 py-3 border-b border-gh-border flex items-center justify-between bg-gh-bg/50">
-            <div>
-              <div class="flex items-center gap-2">
-                <span id="chart-stock-code" class="font-mono font-bold text-gh-brightGreen text-sm">01177.HK</span>
-                <span id="chart-stock-name" class="font-bold text-white text-sm">中國生物製藥</span>
-                <span class="px-1.5 py-0.5 text-[10px] font-mono bg-gh-border text-gh-text rounded">1分鐘 K線</span>
-              </div>
-              <p id="chart-stock-desc" class="text-[11px] text-gh-muted mt-0.5">早盤放量突破黏合區，沿中期亮綠線穩步推升</p>
-            </div>
-            <div class="text-right">
-              <div id="chart-stock-price" class="font-mono font-bold text-white text-sm">5.910</div>
-              <div id="chart-stock-change" class="font-mono text-xs text-gh-brightGreen">+6.49%</div>
-            </div>
-          </div>
-
-          <!-- Indicator Legend matching user's TradingView setup -->
-          <div class="px-4 py-2 bg-gh-bg border-b border-gh-border flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
-            <div class="flex items-center gap-1.5">
-              <span class="w-3 h-0.5 bg-[#00ff66] inline-block shadow-[0_0_5px_#00ff66]"></span>
-              <span class="text-gh-text font-medium">中期亮綠線 (生命線)</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-3 h-2 bg-emerald-500/30 border-t border-emerald-400 border-b border-red-400 inline-block"></span>
-              <span class="text-gh-muted">長期雙色均線帶</span>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <span class="w-3 h-0.5 bg-red-400/70 inline-block"></span>
-              <span class="text-gh-muted">布林通道上下軌</span>
-            </div>
-          </div>
-
-          <!-- Canvas Container -->
-          <div class="relative w-full h-72 sm:h-80 bg-[#0a0d12] p-2" id="canvas-wrapper">
-            <canvas id="mtfCanvas" class="w-full h-full block cursor-crosshair"></canvas>
-            <!-- Hover Tooltip -->
-            <div id="chart-tooltip" class="hidden absolute top-3 left-3 bg-gh-card/95 border border-gh-border rounded-lg px-2.5 py-1.5 text-[11px] font-mono pointer-events-none shadow-xl">
-              <div class="text-gh-muted">時間: <span id="tt-time" class="text-white">09:42</span></div>
-              <div class="text-gh-muted">收盤: <span id="tt-close" class="text-white">5.880</span></div>
-              <div class="text-[#00ff66]">亮綠線: <span id="tt-ma-mid">5.815</span></div>
-              <div class="text-gh-blue">長期帶: <span id="tt-ma-long">5.690</span></div>
-            </div>
-          </div>
-
-          <!-- Execution Plan Box for Selected Stock -->
-          <div class="p-4 bg-gh-bg/60 border-t border-gh-border space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-white">📋 量化入市與風控執行建議</span>
-              <span id="plan-badge" class="px-2 py-0.5 text-[11px] font-semibold rounded bg-gh-brightGreen/20 text-gh-brightGreen">階段二：放量起爆</span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 text-center">
-              <div class="bg-gh-card border border-gh-border rounded-lg p-2">
-                <div class="text-[10px] text-gh-muted">建議買入區間</div>
-                <div id="plan-entry" class="font-mono text-xs font-bold text-gh-brightGreen mt-0.5">5.85 - 5.92</div>
-              </div>
-              <div class="bg-gh-card border border-gh-border rounded-lg p-2">
-                <div class="text-[10px] text-gh-muted">硬止損 (長期帶下)</div>
-                <div id="plan-stop" class="font-mono text-xs font-bold text-gh-red mt-0.5">5.680 (-3.9%)</div>
-              </div>
-              <div class="bg-gh-card border border-gh-border rounded-lg p-2">
-                <div class="text-[10px] text-gh-muted">移動止盈條件</div>
-                <div class="font-mono text-xs font-bold text-gh-blue mt-0.5">跌破亮綠線</div>
-              </div>
-            </div>
-            <p id="plan-note" class="text-xs text-gh-muted leading-relaxed">
-              大週期確認：日線站穩20日線且15分鐘圖呈現多頭發散。1分鐘圖於早盤帶量突破黏合區，回踩中期亮綠線不破可順勢持倉。
-            </p>
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: STRATEGY ARCHITECTURE ==================== -->
-    <section id="view-logic" class="hidden space-y-6">
-      <div class="bg-gh-card border border-gh-border rounded-xl p-6">
-        <h2 class="text-lg font-bold text-white mb-2">「看大做小」雙重過濾量化漏斗模型</h2>
-        <p class="text-sm text-gh-muted mb-6">
-          單純在 1 分鐘圖交易容易遭遇假突破雜訊。透過 GitHub Actions 每分鐘執行兩層級別過濾，先鎖定大資金流入的強勢港股通標的，再精準捕捉小週期均線黏合後的爆發點。
-        </p>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <!-- Step 1 -->
-          <div class="bg-gh-bg border border-gh-border rounded-xl p-5 relative">
-            <div class="w-8 h-8 rounded-lg bg-gh-blue/20 text-gh-blue font-mono font-bold flex items-center justify-center mb-4">01</div>
-            <h3 class="text-base font-bold text-white mb-2">大週期定方向 (日線 & 15m)</h3>
-            <ul class="space-y-2 text-xs text-gh-muted leading-relaxed">
-              <li class="flex items-start gap-2">
-                <span class="text-gh-brightGreen mt-0.5">✓</span>
-                <span><strong class="text-white">港股通流動性過濾：</strong>限定 HKEX 南向港股通名單，且過去 5 日日均成交額 &gt; 5,000 萬港元，避免流動性陷阱。</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-gh-brightGreen mt-0.5">✓</span>
-                <span><strong class="text-white">日線多頭或強支撐：</strong>收盤價位於日線 EMA20 上方，或回踩日線上升趨勢線獲得支撐。</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-gh-brightGreen mt-0.5">✓</span>
-                <span><strong class="text-white">15分鐘圖多頭排列：</strong>15m 圖的「中期亮綠線 (EMA60)」位於「長期雙色均線帶 (EMA144/169)」上方，且雙色帶保持綠上紅下向上發散。</span>
-              </li>
-            </ul>
-          </div>
-
-          <!-- Step 2 -->
-          <div class="bg-gh-bg border border-gh-border rounded-xl p-5 relative">
-            <div class="w-8 h-8 rounded-lg bg-gh-yellow/20 text-gh-yellow font-mono font-bold flex items-center justify-center mb-4">02</div>
-            <h3 class="text-base font-bold text-white mb-2">小週期找形態 (1m 均線黏合)</h3>
-            <ul class="space-y-2 text-xs text-gh-muted leading-relaxed">
-              <li class="flex items-start gap-2">
-                <span class="text-gh-brightGreen mt-0.5">✓</span>
-                <span><strong class="text-white">均線極度糾纏 (Squeeze)：</strong>計算 1m 圖上短期均線 (EMA13)、中期亮綠線 (EMA60) 與長期雙色帶 (EMA144/169) 的最大標準差，乖離率收窄至 <code class="text-gh-blue">&lt; 0.35%</code>。</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-gh-brightGreen mt-0.5">✓</span>
-                <span><strong class="text-white">布林通道極致收口：</strong>20 週期布林帶寬度 <code class="text-gh-blue">(Upper - Lower) / Mid</code> 處於過去 120 根 K 線的最低 15% 分位數，代表變盤在即。</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-gh-brightGreen mt-0.5">✓</span>
-                <span><strong class="text-white">早盤時間窗口權重：</strong>重點監控 09:30 - 10:15 以及午盤 13:00 - 13:30 的主力發動時段。</span>
-              </li>
-            </ul>
-          </div>
-
-          <!-- Step 3 -->
-          <div class="bg-gh-bg border border-gh-border rounded-xl p-5 relative">
-            <div class="w-8 h-8 rounded-lg bg-gh-brightGreen/20 text-gh-brightGreen font-mono font-bold flex items-center justify-center mb-4">03</div>
-            <h3 class="text-base font-bold text-white mb-2">精準扣扳機與移動止盈</h3>
-            <ul class="space-y-2 text-xs text-gh-muted leading-relaxed">
-              <li class="flex items-start gap-2">
-                <span class="text-gh-brightGreen mt-0.5">✓</span>
-                <span><strong class="text-white">第一買點 (放量突破)：</strong>1m 陽線實體站上布林上軌與亮綠線，且該分鐘成交量 &gt; 過去 20 分鐘均量的 <code class="text-gh-brightGreen">2.5 倍</code>。</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-gh-brightGreen mt-0.5">✓</span>
-                <span><strong class="text-white">第二買點 (回踩低吸)：</strong>起爆後不追高，等待股價縮量回踩「中期亮綠線」不破，且短期均線組由紅轉綠時買入。</span>
-              </li>
-              <li class="flex items-start gap-2">
-                <span class="text-gh-red mt-0.5">✕</span>
-                <span><strong class="text-white">機械化出場：</strong>初始止損設於長期雙色帶下方；獲利後沿亮綠線移動止盈，連續 2 根 1m 收盤跌破亮綠線即全數平倉。</span>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: GITHUB ACTIONS & PYTHON CODE ==================== -->
-    <section id="view-github" class="hidden space-y-6">
-      <div class="bg-gh-card border border-gh-border rounded-xl p-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gh-border">
-          <div>
-            <h2 class="text-base font-bold text-white">GitHub 自動化量化選股部署指南</h2>
-            <p class="text-xs text-gh-muted mt-1">將以下兩個檔案推送到您的 GitHub Repository，並開啟 GitHub Pages，即可在每個港股交易日自動篩選港股通標的。</p>
-          </div>
-          <span class="px-3 py-1 bg-gh-bg border border-gh-border rounded-lg text-xs font-mono text-gh-brightGreen">Python 3.11 + AKShare + GitHub Actions</span>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-5">
-          <!-- File 1: main.py -->
-          <div class="flex flex-col border border-gh-border rounded-xl overflow-hidden bg-[#0a0d12]">
-            <div class="px-4 py-2.5 bg-gh-bg border-b border-gh-border flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-mono font-semibold text-gh-blue">src/screener.py</span>
-                <span class="text-[11px] text-gh-muted">核心「看大做小」選股引擎</span>
-              </div>
-              <button onclick="copyCode('code-python')" class="px-2.5 py-1 bg-gh-card hover:bg-gh-hover border border-gh-border rounded text-xs text-white transition flex items-center gap-1 cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                </svg>
-                <span>複製 Python</span>
-              </button>
-            </div>
-            <pre id="code-python" class="p-4 text-xs font-mono text-gh-text overflow-x-auto leading-relaxed max-h-[480px]"><code>import json
-import datetime
-import akshare as ak
-import yfinance as yf
-import pandas as pd
-import numpy as np
-
-def get_hk_southbound_list():
-    """獲取最新港股通(南向)成分股名單"""
-    df = ak.stock_hk_ggt_components_em()
-    # 轉換為 yfinance 格式 (例如 01177 -> 1177.HK)
-    tickers = [f"{int(code):04d}.HK" for code in df['代碼']]
-    names = dict(zip(tickers, df['名稱']))
-    return tickers[:150], names  # 可依API速率限制調整掃描池大小
-
-def calc_indicators(df):
-    """計算均線系統：短線(EMA13)、中期亮綠線(EMA60)、長期雙色帶(EMA144/169)及布林通道"""
-    close = df['Close']
-    df['EMA13'] = close.ewm(span=13, adjust=False).mean()
-    df['EMA60'] = close.ewm(span=60, adjust=False).mean()   # 中期亮綠線
-    df['EMA144'] = close.ewm(span=144, adjust=False).mean() # 長期均線帶上沿
-    df['EMA169'] = close.ewm(span=169, adjust=False).mean() # 長期均線帶下沿
-    
-    # 20週期布林通道
-    df['BB_MID'] = close.rolling(20).mean()
-    std = close.rolling(20).std()
-    df['BB_UP'] = df['BB_MID'] + 2 * std
-    df['BB_LOW'] = df['BB_MID'] - 2 * std
-    df['BB_WIDTH'] = (df['BB_UP'] - df['BB_LOW']) / df['BB_MID']
-    return df
-
-def check_mtf_strategy(ticker, name):
-    """執行「看大做小」雙重週期過濾"""
-    # 1. 大週期過濾 (15分鐘圖確認多頭趨勢)
-    df_15m = yf.download(ticker, period="5d", interval="15m", progress=False)
-    if len(df_15m) < 170:
-        return None
-    df_15m = calc_indicators(df_15m)
-    last_15m = df_15m.iloc[-1]
-    
-    # 條件：15m 亮綠線 > 長期均線帶，且現價站穩亮綠線上方
-    macro_bull = (last_15m['EMA60'] > last_15m['EMA144']) and (last_15m['Close'] > last_15m['EMA60'])
-    if not macro_bull:
-        return None
-
-    # 2. 小週期精準買點 (1分鐘圖均線黏合與起爆)
-    df_1m = yf.download(ticker, period="1d", interval="1m", progress=False)
-    if len(df_1m) < 170:
-        return None
-    df_1m = calc_indicators(df_1m)
-    curr = df_1m.iloc[-1]
-    prev = df_1m.iloc[-2]
-    vol_ma20 = df_1m['Volume'].rolling(20).mean().iloc[-1]
-
-    # 計算均線黏合度 (Max - Min) / Close
-    mas = [curr['EMA13'], curr['EMA60'], curr['EMA144'], curr['EMA169']]
-    squeeze_ratio = (max(mas) - min(mas)) / curr['Close']
-
-    stage = None
-    # 階段二：放量突破亮綠線與布林上軌
-    if curr['Close'] > curr['EMA60'] and prev['Close'] <= prev['EMA60'] and curr['Volume'] > vol_ma20 * 2.2:
-        stage = "BREAKOUT"
-    # 階段三：多頭排列中縮量回踩亮綠線支撐
-    elif curr['EMA60'] > curr['EMA144'] and abs(curr['Low'] - curr['EMA60']) / curr['EMA60'] < 0.002 and curr['Close'] > curr['EMA60']:
-        stage = "PULLBACK"
-    # 階段一：均線高度黏合 + 布林收口蓄勢
-    elif squeeze_ratio < 0.004 and curr['BB_WIDTH'] < df_1m['BB_WIDTH'].quantile(0.2):
-        stage = "SQUEEZE"
-
-    if stage:
-        return {
-            "code": ticker.replace(".HK", "").zfill(5),
-            "name": name,
-            "price": round(float(curr['Close']), 3),
-            "stage": stage,
-            "squeeze_pct": round(squeeze_ratio * 100, 2),
-            "stop_loss": round(float(curr['EMA169']) * 0.995, 3)
-        }
-    return None
-
-if __name__ == "__main__":
-    tickers, names = get_hk_southbound_list()
-    results = []
-    for t in tickers:
-        res = check_mtf_strategy(t, names.get(t, ""))
-        if res:
-            results.append(res)
-            
-    output = {
-        "updated_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M HKT"),
-        "signals": results
-    }
-    with open("docs/data.json", "w", encoding="utf-8") as f:
-        json.dump(output, f, ensure_ascii=False, indent=2)
-</code></pre>
-          </div>
-
-          <!-- File 2: GitHub Actions Workflow -->
-          <div class="flex flex-col border border-gh-border rounded-xl overflow-hidden bg-[#0a0d12]">
-            <div class="px-4 py-2.5 bg-gh-bg border-b border-gh-border flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-mono font-semibold text-gh-purple">.github/workflows/scan.yml</span>
-                <span class="text-[11px] text-gh-muted">港股盤中自動定時觸發</span>
-              </div>
-              <button onclick="copyCode('code-yaml')" class="px-2.5 py-1 bg-gh-card hover:bg-gh-hover border border-gh-border rounded text-xs text-white transition flex items-center gap-1 cursor-pointer">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
-                </svg>
-                <span>複製 YAML</span>
-              </button>
-            </div>
-            <pre id="code-yaml" class="p-4 text-xs font-mono text-gh-text overflow-x-auto leading-relaxed max-h-[480px]"><code>name: HKEX Southbound MTF Screener
-
-on:
-  # 港股交易時段 (週一至週五 UTC 01:30-08:00 = HKT 09:30-16:00)
-  schedule:
-    - cron: '*/5 1-8 * * 1-5'
-  workflow_dispatch: # 支援手動一鍵觸發
-
-permissions:
-  contents: write
-
-jobs:
-  scan-hkex-stocks:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install Dependencies
-        run: |
-          pip install akshare yfinance pandas numpy
-
-      - name: Run Multi-Timeframe Screener
-        run: |
-          python src/screener.py
-
-      - name: Commit & Push Updated Signals to Dashboard
-        run: |
-          git config --local user.email "github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
-          git add docs/data.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update HKEX Southbound signals" && git push)
-</code></pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Footer -->
-  <footer class="border-t border-gh-border bg-gh-card py-4 mt-8">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-gh-muted gap-2">
-      <div>港股通「看大做小」量化選股系統 · 專為多週期均線策略設計</div>
-      <div>免責聲明：本儀表板展示之技術形態與模擬數據僅供量化策略研究參考，不構成任何投資建議。</div>
-    </div>
-  </footer>
-
   <script>
-    // ==================== MOCK / LIVE DATASET FOR HKEX SOUTHBOUND ====================
-    const stockData = [
-      {
-        code: "01177",
-        name: "中國生物製藥",
-        price: 5.910,
-        changePct: 6.49,
-        macroType: "DAILY_BULL",
-        macroLabel: "日線多頭 + 15m 突破",
-        maStatus: "黏合後放量沿亮綠線推升",
-        bbWidth: "0.28% → 擴張",
-        stage: "BREAKOUT",
-        stageLabel: "🚀 階段二：放量起爆",
-        entryRange: "5.85 - 5.92",
-        stopLoss: 5.680,
-        stopPct: -3.89,
-        chartPattern: "breakout_trend",
-        desc: "早盤09:35放量突破黏合區，全天嚴格沿中期亮綠線推升，回踩不破即買點。",
-        note: "大週期確認：日線站穩所有均線且15分鐘圖呈現多頭發散。1分鐘圖於早盤帶量突破黏合區，回踩中期亮綠線不破可順勢持倉。"
-      },
-      {
-        code: "06693",
-        name: "赤峰黃金",
-        price: 31.58,
-        changePct: 4.85,
-        macroType: "DAILY_BULL",
-        macroLabel: "日線多頭 + 15m 突破",
-        maStatus: "早盤突破後沿亮綠線走高",
-        bbWidth: "0.31% → 擴張",
-        stage: "BREAKOUT",
-        stageLabel: "🚀 階段二：放量起爆",
-        entryRange: "31.20 - 31.60",
-        stopLoss: 30.84,
-        stopPct: -2.34,
-        chartPattern: "breakout_trend",
-        desc: "金價走強帶動日線突破，1m圖自28.50均線黏合區啟動後穩守亮綠線。",
-        note: "大週期確認：日線突破前高阻力，15分鐘圖長期雙色帶陡峭向上。1分鐘圖每次回調觸及亮綠線均迅速止跌。"
-      },
-      {
-        code: "00700",
-        name: "騰訊控股",
-        price: 428.60,
-        changePct: 2.34,
-        macroType: "M15_SUPPORT",
-        macroLabel: "日線支撐 + 15m 亮綠上方",
-        maStatus: "縮量回踩 1m 中期亮綠線",
-        bbWidth: "0.42% (正常)",
-        stage: "PULLBACK",
-        stageLabel: "🎯 階段三：回踩亮綠",
-        entryRange: "427.2 - 428.8",
-        stopLoss: 423.00,
-        stopPct: -1.31,
-        chartPattern: "pullback_support",
-        desc: "早盤第一波拉升後橫盤洗盤，目前精準回踩1m亮綠線，短線均線組由紅轉綠。",
-        note: "大週期確認：15分鐘圖穩守長期雙色均線帶上方。1分鐘圖經歷早盤急拉後出現第二買點（縮量回踩亮綠線支撐）。"
-      },
-      {
-        code: "01810",
-        name: "小米集團-W",
-        price: 29.85,
-        changePct: 3.82,
-        macroType: "DAILY_BULL",
-        macroLabel: "日線多頭 + 15m 突破",
-        maStatus: "三線極度黏合 + 布林收口",
-        bbWidth: "0.19% (極窄)",
-        stage: "SQUEEZE",
-        stageLabel: "⏳ 階段一：黏合蓄勢",
-        entryRange: "突破 29.95 跟進",
-        stopLoss: 29.35,
-        stopPct: -1.68,
-        chartPattern: "squeeze_coil",
-        desc: "日線強勢多頭，1m圖長中短期均線高度糾纏於29.75-29.85區間，即將變盤。",
-        note: "大週期確認：日線與15m均處於強勢多頭結構。目前1m圖均線高度黏合，等待放量陽線突破布林上軌即可扣扳機。"
-      },
-      {
-        code: "03690",
-        name: "美團-W",
-        price: 174.20,
-        changePct: 5.12,
-        macroType: "DAILY_BULL",
-        macroLabel: "日線多頭 + 15m 突破",
-        maStatus: "早盤下影洗盤後暴力拉升",
-        bbWidth: "0.25% → 爆發",
-        stage: "BREAKOUT",
-        stageLabel: "🚀 階段二：放量起爆",
-        entryRange: "172.5 - 174.5",
-        stopLoss: 168.00,
-        stopPct: -3.56,
-        chartPattern: "spike_breakout",
-        desc: "開盤先向下刺穿長期帶洗盤，隨即巨量拉起並站穩亮綠線上方，主升浪確立。",
-        note: "大週期確認：15分鐘圖突破箱體上沿。1分鐘圖呈現典型「先殺後拉」暴力起爆結構，只要不破亮綠線可持續持有。"
-      },
-      {
-        code: "00981",
-        name: "中芯國際",
-        price: 27.40,
-        changePct: 2.95,
-        macroType: "M15_SUPPORT",
-        macroLabel: "日線支撐 + 15m 亮綠上方",
-        maStatus: "回踩亮綠線止跌轉強",
-        bbWidth: "0.38%",
-        stage: "PULLBACK",
-        stageLabel: "🎯 階段三：回踩亮綠",
-        entryRange: "27.25 - 27.45",
-        stopLoss: 26.80,
-        stopPct: -2.19,
-        chartPattern: "pullback_support",
-        desc: "15m圖多頭排列完好，1m圖回調觸及亮綠線後出現下影線承接。",
-        note: "大週期確認：半導體板塊資金流入，15分鐘圖沿亮綠線穩步上行。1分鐘圖回踩亮綠線提供高盈虧比低吸機會。"
-      },
-      {
-        code: "01024",
-        name: "快手-W",
-        price: 52.60,
-        changePct: 1.45,
-        macroType: "M15_SUPPORT",
-        macroLabel: "日線支撐 + 15m 亮綠上方",
-        maStatus: "布林通道極致收窄蓄勢",
-        bbWidth: "0.21% (極窄)",
-        stage: "SQUEEZE",
-        stageLabel: "⏳ 階段一：黏合蓄勢",
-        entryRange: "突破 52.85 跟進",
-        stopLoss: 51.80,
-        stopPct: -1.52,
-        chartPattern: "squeeze_coil",
-        desc: "午盤前成交縮至極致，1m長短期均線完全走平黏合，靜待午後放量方向選擇。",
-        note: "大週期確認：日線回踩20日均線確認支撐，15m圖雙色均線帶由紅轉綠。1m圖處於臨界點，放量突破即進場。"
-      },
-      {
-        code: "02015",
-        name: "理想汽車-W",
-        price: 96.85,
-        changePct: 4.18,
-        macroType: "DAILY_BULL",
-        macroLabel: "日線多頭 + 15m 突破",
-        maStatus: "突破黏合區後沿亮綠上行",
-        bbWidth: "0.30% → 擴張",
-        stage: "BREAKOUT",
-        stageLabel: "🚀 階段二：放量起爆",
-        entryRange: "96.20 - 96.90",
-        stopLoss: 94.50,
-        stopPct: -2.43,
-        chartPattern: "breakout_trend",
-        desc: "早盤10:00放量突破均線糾纏區，中期亮綠線斜率陡峭向上，多頭動能強勁。",
-        note: "大週期確認：日線突破下降趨勢線，15m圖均線多頭發散。1m圖緊貼亮綠線推進，止損上移至亮綠線下方。"
-      },
-      {
-        code: "02269",
-        name: "藥明生物",
-        price: 18.24,
-        changePct: 2.13,
-        macroType: "M15_SUPPORT",
-        macroLabel: "日線支撐 + 15m 亮綠上方",
-        maStatus: "二次回踩亮綠線確認支撐",
-        bbWidth: "0.45%",
-        stage: "PULLBACK",
-        stageLabel: "🎯 階段三：回踩亮綠",
-        entryRange: "18.12 - 18.26",
-        stopLoss: 17.80,
-        stopPct: -2.41,
-        chartPattern: "pullback_support",
-        desc: "CRO板塊聯動走強，1m圖每次回踩亮綠線均獲得買盤支撐並創新高。",
-        note: "大週期確認：15分鐘圖呈現標準階梯式上漲。1分鐘圖回踩亮綠線且成交量萎縮，符合第二買點法則。"
-      },
-      {
-        code: "09988",
-        name: "阿里巴巴-W",
-        price: 88.45,
-        changePct: 1.15,
-        macroType: "SQUEEZE",
-        macroLabel: "日線支撐 + 15m 亮綠上方",
-        maStatus: "均線系統高度收斂蓄勢",
-        bbWidth: "0.18% (極窄)",
-        stage: "SQUEEZE",
-        stageLabel: "⏳ 階段一：黏合蓄勢",
-        entryRange: "突破 88.80 跟進",
-        stopLoss: 87.30,
-        stopPct: -1.30,
-        chartPattern: "squeeze_coil",
-        desc: "大盤權重穩健，1m圖均線糾纏超過90分鐘，波動率壓縮至極限。",
-        note: "大週期確認：日線處於重要水平支撐位上方，15分鐘圖結構穩定。一旦1m放量突破88.80黏合上沿可順勢做多。"
-      }
-    ];
+    let allSignals = [];
+    let currentStage = "ALL";
+    let selectedSymbol = null;
 
-    let currentStageFilter = 'ALL';
-    let selectedStock = stockData[0];
-    let simulatedCandles = [];
-
-    // ==================== TAB SWITCHING ====================
-    function switchTab(tabName) {
-      ['dashboard', 'logic', 'github'].forEach(t => {
-        document.getElementById(`view-${t}`).classList.add('hidden');
-        const btn = document.getElementById(`tab-${t}`);
-        btn.classList.remove('border-gh-brightGreen', 'text-white');
-        btn.classList.add('border-transparent', 'text-gh-muted');
-      });
-      document.getElementById(`view-${tabName}`).classList.remove('hidden');
-      const activeBtn = document.getElementById(`tab-${tabName}`);
-      activeBtn.classList.remove('border-transparent', 'text-gh-muted');
-      activeBtn.classList.add('border-gh-brightGreen', 'text-white');
-
-      if (tabName === 'dashboard') {
-        resizeAndDrawChart();
-      }
+    function stageBadgeClass(stage) {
+      if (stage === "STAGE_2_BREAKOUT") return "badge-green";
+      if (stage === "STAGE_3_PULLBACK") return "badge-amber";
+      return "badge-red";
     }
 
-    // ==================== FILTER & TABLE RENDERING ====================
-    function setStageFilter(stage) {
-      currentStageFilter = stage;
-      document.querySelectorAll('.stage-btn').forEach(btn => {
-        if (btn.dataset.stage === stage) {
-          btn.className = "stage-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-gh-blue text-white transition cursor-pointer";
-        } else {
-          btn.className = "stage-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-gh-bg border border-gh-border text-gh-text hover:border-gh-brightGreen transition cursor-pointer";
+    function calcStopLossPct(price, stopLoss) {
+      if (!price || !stopLoss || price <= 0) return "--";
+      const pct = ((stopLoss - price) / price) * 100;
+      return `${pct.toFixed(2)}%`;
+    }
+
+    async function loadSignals() {
+      const updatedEl = document.getElementById("updatedAt");
+      const summaryEl = document.getElementById("scanSummary");
+      try {
+        const res = await fetch(`./data/signals.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
         }
-      });
-      renderTable();
-    }
+        const data = await res.json();
+        allSignals = Array.isArray(data.signals) ? data.signals : [];
+        updatedEl.textContent = `更新時間：${data.updated_at || "未知"}`;
+        summaryEl.textContent = `已掃描 ${data.total_scanned ?? 0} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔`;
 
-    function getStageBadgeHTML(stage, label) {
-      if (stage === 'BREAKOUT') {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gh-brightGreen/15 text-gh-brightGreen border border-gh-brightGreen/30 whitespace-nowrap">${label}</span>`;
-      } else if (stage === 'PULLBACK') {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gh-blue/15 text-gh-blue border border-gh-blue/30 whitespace-nowrap">${label}</span>`;
-      } else {
-        return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-gh-yellow/15 text-gh-yellow border border-gh-yellow/30 whitespace-nowrap">${label}</span>`;
+        if (allSignals.length > 0 && !allSignals.some(s => s.symbol === selectedSymbol)) {
+          selectedSymbol = allSignals[0].symbol;
+        }
+        render();
+      } catch (err) {
+        allSignals = [];
+        selectedSymbol = null;
+        updatedEl.textContent = "更新時間：尚未取得最新盤中資料";
+        summaryEl.textContent = "掃描狀態：無可用資料";
+        render(`無法載入 ./data/signals.json（${err.message}）。請確認 main.py 已執行並推送 data/signals.json。`);
       }
     }
 
-    function renderTable() {
-      const tbody = document.getElementById('screener-tbody');
-      const searchVal = document.getElementById('search-input').value.trim().toLowerCase();
-      const macroVal = document.getElementById('macro-filter').value;
+    function render(errorMessage = "") {
+      const filtered = currentStage === "ALL"
+        ? allSignals
+        : allSignals.filter(item => item.stage === currentStage);
 
-      const filtered = stockData.filter(item => {
-        const matchStage = currentStageFilter === 'ALL' || item.stage === currentStageFilter;
-        const matchMacro = macroVal === 'ALL' || item.macroType === macroVal;
-        const matchSearch = !searchVal || item.code.includes(searchVal) || item.name.toLowerCase().includes(searchVal);
-        return matchStage && matchMacro && matchSearch;
-      });
+      document.getElementById("matchedBadge").textContent = `${filtered.length} 檔`;
 
-      document.getElementById('kpi-matched').textContent = filtered.length;
-      document.getElementById('badge-total-count').textContent = filtered.length;
+      const tableContainer = document.getElementById("tableContainer");
+      if (errorMessage) {
+        tableContainer.innerHTML = `<div class="empty-state">${errorMessage}</div>`;
+      } else if (filtered.length === 0) {
+        tableContainer.innerHTML = `<div class="empty-state">目前篩選條件下無符合「看大做小」信號的標的。</div>`;
+      } else {
+        const rows = filtered.map(item => {
+          const isSelected = item.symbol === selectedSymbol ? "selected" : "";
+          const stopPct = calcStopLossPct(item.price, item.stop_loss);
+          return `
+            <tr class="${isSelected}" data-symbol="${item.symbol}">
+              <td><strong>${item.symbol}.HK</strong><br><small style="color:var(--muted)">${item.name}</small></td>
+              <td class="num">${Number(item.price).toFixed(3)}</td>
+              <td><span class="badge ${stageBadgeClass(item.stage)}">${item.stage_label}</span></td>
+              <td class="num">${Number(item.ema60_support).toFixed(3)}</td>
+              <td class="num neg">${Number(item.stop_loss).toFixed(3)}<br><small>(${stopPct})</small></td>
+              <td class="num">${item.vol_ratio}x</td>
+            </tr>
+          `;
+        }).join("");
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" class="py-10 text-center text-gh-muted">
-              沒有符合目前篩選條件的港股通標的，請嘗試切換階段或清除搜尋關鍵字。
-            </td>
-          </tr>`;
+        tableContainer.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>代碼 / 名稱</th>
+                <th>最新價</th>
+                <th>信號階段</th>
+                <th>亮綠線(EMA60)</th>
+                <th>止損參考</th>
+                <th>量比</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+
+        tableContainer.querySelectorAll("tbody tr").forEach(tr => {
+          tr.addEventListener("click", () => {
+            selectedSymbol = tr.dataset.symbol;
+            render();
+          });
+        });
+      }
+
+      renderDetail();
+    }
+
+    function renderDetail() {
+      const detailTitle = document.getElementById("detailTitle");
+      const detailBadge = document.getElementById("detailStageBadge");
+      const detailContent = document.getElementById("detailContent");
+
+      const item = allSignals.find(s => s.symbol === selectedSymbol) || null;
+      if (!item) {
+        detailTitle.textContent = "1 分鐘均線結構詳情";
+        detailBadge.textContent = "--";
+        detailBadge.className = "badge badge-amber";
+        detailContent.innerHTML = `<div class="empty-state">尚未取得最新盤中資料，請先執行掃描產生 <code>data/signals.json</code>。</div>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(stock => {
-        const isSelected = stock.code === selectedStock.code;
-        const rowBg = isSelected ? 'bg-gh-blue/10 border-l-2 border-l-gh-brightGreen' : 'hover:bg-gh-hover';
-        return `
-          <tr onclick="selectStock('${stock.code}')" class="${rowBg} transition cursor-pointer">
-            <td class="py-3 px-3">
-              <div class="font-mono font-bold text-white">${stock.code}.HK</div>
-              <div class="text-gh-muted text-[11px]">${stock.name}</div>
-            </td>
-            <td class="py-3 px-3 text-right font-mono">
-              <div class="font-bold text-white">${stock.price.toFixed(stock.price < 10 ? 3 : 2)}</div>
-              <div class="text-gh-brightGreen text-[11px]">+${stock.changePct.toFixed(2)}%</div>
-            </td>
-            <td class="py-3 px-3">
-              <span class="px-2 py-0.5 rounded bg-gh-bg border border-gh-border text-[11px] text-gh-text whitespace-nowrap">${stock.macroLabel}</span>
-            </td>
-            <td class="py-3 px-3">
-              <div class="text-white text-[11px] font-medium">${stock.maStatus}</div>
-              <div class="text-gh-muted font-mono text-[10px]">BB寬度: ${stock.bbWidth}</div>
-            </td>
-            <td class="py-3 px-3">
-              ${getStageBadgeHTML(stock.stage, stock.stageLabel)}
-            </td>
-            <td class="py-3 px-3 text-right font-mono">
-              <div class="text-gh-red font-semibold">${stock.stopLoss.toFixed(stock.price < 10 ? 3 : 2)}</div>
-              <div class="text-gh-muted text-[10px]">${stock.stopPct}%</div>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      detailTitle.textContent = `${item.symbol}.HK ${item.name}（現價 ${Number(item.price).toFixed(3)}）`;
+      detailBadge.textContent = item.stage_label;
+      detailBadge.className = `badge ${stageBadgeClass(item.stage)}`;
+
+      const stopWarning = Number(item.stop_loss) >= Number(item.price)
+        ? `<div style="color:var(--red);font-size:0.8rem;margin-bottom:8px;">⚠️ 注意：目前止損參考價高於或等於現價，請以實盤低點重新校準。</div>`
+        : "";
+
+      detailContent.innerHTML = `
+        ${stopWarning}
+        <div class="detail-box">
+          <div class="detail-item"><span>大週期共識</span><strong>${item.macro}</strong></div>
+          <div class="detail-item"><span>信號評分</span><strong>${item.score} / 100</strong></div>
+          <div class="detail-item"><span>建議買入區間</span><strong>${item.entry_zone}</strong></div>
+          <div class="detail-item"><span>止損參考價</span><strong class="neg">${Number(item.stop_loss).toFixed(3)} (${calcStopLossPct(item.price, item.stop_loss)})</strong></div>
+          <div class="detail-item"><span>均線離散度</span><strong>${item.ma_spread_pct}%</strong></div>
+          <div class="detail-item"><span>亮綠線支撐 (EMA60)</span><strong class="pos">${Number(item.ema60_support).toFixed(3)}</strong></div>
+        </div>
+        <canvas id="chartCanvas" width="600" height="300"></canvas>
+        <div class="legend">
+          <span>— 收盤價</span>
+          <span style="color:#16c784;">— 中期亮綠線 (EMA60)</span>
+          <span style="color:#f59e0b;">— 長期均線帶 (EMA144/169)</span>
+          <span style="color:#38bdf8;">-- 布林通道上下軌</span>
+        </div>
+      `;
+
+      drawChart(item.chart_data || [], Number(item.stop_loss));
     }
 
-    function selectStock(code) {
-      const found = stockData.find(s => s.code === code);
-      if (!found) return;
-      selectedStock = found;
-      renderTable();
+    function drawChart(series, stopLoss) {
+      const canvas = document.getElementById("chartCanvas");
+      if (!canvas || !series.length) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
 
-      // Update Right Panel Metadata
-      const dec = found.price < 10 ? 3 : 2;
-      document.getElementById('chart-stock-code').textContent = `${found.code}.HK`;
-      document.getElementById('chart-stock-name').textContent = found.name;
-      document.getElementById('chart-stock-desc').textContent = found.desc;
-      document.getElementById('chart-stock-price').textContent = found.price.toFixed(dec);
-      document.getElementById('chart-stock-change').textContent = `+${found.changePct.toFixed(2)}%`;
-
-      document.getElementById('plan-badge').textContent = found.stageLabel;
-      document.getElementById('plan-entry').textContent = found.entryRange;
-      document.getElementById('plan-stop').textContent = `${found.stopLoss.toFixed(dec)} (${found.stopPct}%)`;
-      document.getElementById('plan-note').textContent = found.note;
-
-      generateChartData(found);
-      resizeAndDrawChart();
-    }
-
-    // ==================== 1M MULTI-MA CANVAS CHART ENGINE ====================
-    function generateChartData(stock) {
-      // Generate 75 realistic 1-minute candles matching the specific pattern
-      const count = 75;
-      const basePrice = stock.price * (stock.chartPattern === 'squeeze_coil' ? 0.996 : 0.945);
-      const candles = [];
-      let curr = basePrice;
-
-      // Seed pseudo-random based on stock code
-      let seed = parseInt(stock.code, 10) || 1177;
-      function rand() {
-        seed = (seed * 9301 + 49297) % 233280;
-        return seed / 233280;
+      const prices = [];
+      series.forEach(p => {
+        if (typeof p.close === "number") prices.push(p.close);
+        if (typeof p.ema60 === "number") prices.push(p.ema60);
+        if (typeof p.ema144 === "number") prices.push(p.ema144);
+        if (typeof p.bb_upper === "number") prices.push(p.bb_upper);
+        if (typeof p.bb_lower === "number") prices.push(p.bb_lower);
+      });
+      if (typeof stopLoss === "number" && !Number.isNaN(stopLoss)) {
+        prices.push(stopLoss);
       }
 
-      for (let i = 0; i < count; i++) {
-        let open = curr;
-        let close = open;
-        let high = open;
-        let low = open;
-        let vol = 20 + rand() * 25;
+      const minVal = Math.min(...prices);
+      const maxVal = Math.max(...prices);
+      const padX = 12;
+      const padY = 16;
+      const span = maxVal - minVal || 1;
 
-        if (stock.chartPattern === 'breakout_trend') {
-          if (i < 22) {
-            // Phase 1: Tight MA Squeeze
-            const drift = (rand() - 0.49) * 0.0025 * basePrice;
-            close = open + drift;
-            high = Math.max(open, close) + rand() * 0.0015 * basePrice;
-            low = Math.min(open, close) - rand() * 0.0015 * basePrice;
-            vol = 12 + rand() * 15;
-          } else if (i >= 22 && i <= 27) {
-            // Phase 2: Morning Volume Breakout
-            const jump = (0.006 + rand() * 0.007) * basePrice;
-            close = open + jump;
-            high = close + rand() * 0.003 * basePrice;
-            low = open - rand() * 0.001 * basePrice;
-            vol = 95 + rand() * 60;
-          } else {
-            // Phase 3: Riding along Bright Green MA with minor pullbacks
-            const wave = Math.sin((i - 27) * 0.45);
-            const step = (wave > -0.3 ? 0.0018 : -0.0014) * basePrice + (rand() - 0.48) * 0.002 * basePrice;
-            close = open + step;
-            high = Math.max(open, close) + rand() * 0.0025 * basePrice;
-            low = Math.min(open, close) - rand() * 0.0025 * basePrice;
-            vol = wave > 0 ? (45 + rand() * 35) : (18 + rand() * 15);
-          }
-        } else if (stock.chartPattern === 'spike_breakout') {
-          if (i < 24) {
-            close = open + (rand() - 0.5) * 0.002 * basePrice;
-            high = Math.max(open, close) + 0.001 * basePrice;
-            low = Math.min(open, close) - 0.001 * basePrice;
-            vol = 10 + rand() * 12;
-          } else if (i === 24) {
-            // Shakeout lower wick then massive surge (like user's image 1)
-            low = open - 0.015 * basePrice;
-            close = open + 0.022 * basePrice;
-            high = close + 0.004 * basePrice;
-            vol = 160;
-          } else if (i > 24 && i < 32) {
-            close = open + (0.004 + rand() * 0.005) * basePrice;
-            high = close + 0.003 * basePrice;
-            low = open - 0.002 * basePrice;
-            vol = 85 + rand() * 45;
-          } else {
-            close = open + (rand() - 0.47) * 0.0035 * basePrice;
-            high = Math.max(open, close) + 0.0025 * basePrice;
-            low = Math.min(open, close) - 0.0025 * basePrice;
-            vol = 30 + rand() * 25;
-          }
-        } else if (stock.chartPattern === 'pullback_support') {
-          if (i < 15) {
-            close = open + (rand() - 0.48) * 0.002 * basePrice;
-            high = Math.max(open, close) + 0.001 * basePrice;
-            low = Math.min(open, close) - 0.001 * basePrice;
-            vol = 15 + rand() * 15;
-          } else if (i >= 15 && i <= 25) {
-            close = open + (0.004 + rand() * 0.004) * basePrice;
-            high = close + 0.002 * basePrice;
-            low = open - 0.001 * basePrice;
-            vol = 80 + rand() * 40;
-          } else if (i > 25 && i < 62) {
-            close = open + (0.0008 + (rand() - 0.48) * 0.002) * basePrice;
-            high = Math.max(open, close) + 0.0015 * basePrice;
-            low = Math.min(open, close) - 0.0015 * basePrice;
-            vol = 30 + rand() * 20;
-          } else {
-            // Controlled pullback right onto the bright green MA
-            close = open - (0.0012 + (rand() - 0.5) * 0.001) * basePrice;
-            high = open + 0.001 * basePrice;
-            low = close - 0.0015 * basePrice;
-            vol = 12 + rand() * 10;
-          }
-        } else {
-          // Squeeze coil pattern
-          close = open + (rand() - 0.495) * 0.0016 * basePrice;
-          high = Math.max(open, close) + rand() * 0.001 * basePrice;
-          low = Math.min(open, close) - rand() * 0.001 * basePrice;
-          vol = 10 + rand() * 12;
-        }
+      const xPos = idx => padX + (idx / Math.max(series.length - 1, 1)) * (w - padX * 2);
+      const yPos = val => h - padY - ((val - minVal) / span) * (h - padY * 2);
 
-        // Format simulated HKT time starting 09:15
-        const totalMins = 9 * 60 + 15 + i;
-        const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-        const mm = String(totalMins % 60).padStart(2, '0');
-
-        candles.push({
-          time: `${hh}:${mm}`,
-          open, high, low, close, vol
-        });
-        curr = close;
-      }
-
-      // Normalize final candle close to match stock.price
-      const scale = stock.price / candles[candles.length - 1].close;
-      candles.forEach(c => {
-        c.open *= scale;
-        c.high *= scale;
-        c.low *= scale;
-        c.close *= scale;
-      });
-
-      // Calculate MAs & Bollinger Bands
-      for (let i = 0; i < candles.length; i++) {
-        // Short MA (EMA 6)
-        candles[i].maShort = i === 0 ? candles[i].close : candles[i].close * 0.28 + candles[i - 1].maShort * 0.72;
-        // Mid Bright Green MA (EMA 18 - visually scaled for 75 bars)
-        candles[i].maMid = i === 0 ? candles[i].close * 0.999 : candles[i].close * 0.105 + candles[i - 1].maMid * 0.895;
-        // Long Dual-Color Band (EMA 42 & EMA 48)
-        candles[i].maLongTop = i === 0 ? candles[i].close * 0.997 : candles[i].close * 0.045 + candles[i - 1].maLongTop * 0.955;
-        candles[i].maLongBot = i === 0 ? candles[i].close * 0.996 : candles[i].close * 0.038 + candles[i - 1].maLongBot * 0.962;
-
-        // Bollinger Bands (12-bar window)
-        const start = Math.max(0, i - 11);
-        const slice = candles.slice(start, i + 1);
-        const mean = slice.reduce((acc, v) => acc + v.close, 0) / slice.length;
-        const variance = slice.reduce((acc, v) => acc + Math.pow(v.close - mean, 2), 0) / slice.length;
-        const std = Math.sqrt(variance);
-        candles[i].bbUp = mean + 2.1 * std;
-        candles[i].bbLow = mean - 2.1 * std;
-      }
-
-      simulatedCandles = candles;
-    }
-
-    function resizeAndDrawChart() {
-      const wrapper = document.getElementById('canvas-wrapper');
-      const canvas = document.getElementById('mtfCanvas');
-      if (!wrapper || !canvas) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      const rect = wrapper.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-      drawChart(ctx, rect.width, rect.height, -1);
-    }
-
-    function drawChart(ctx, width, height, hoverIdx) {
-      if (!simulatedCandles.length) return;
-
-      const padLeft = 10;
-      const padRight = 52;
-      const padTop = 16;
-      const padBottom = 48; // Includes volume area
-      const chartW = width - padLeft - padRight;
-      const chartH = height - padTop - padBottom;
-      const volH = 34;
-
-      ctx.clearRect(0, 0, width, height);
-
-      // Find min/max prices
-      let minP = Infinity;
-      let maxP = -Infinity;
-      let maxVol = 0;
-
-      simulatedCandles.forEach(c => {
-        minP = Math.min(minP, c.low, c.bbLow, c.maLongBot);
-        maxP = Math.max(maxP, c.high, c.bbUp, c.maLongTop);
-        maxVol = Math.max(maxVol, c.vol);
-      });
-
-      const rangeP = (maxP - minP) || 1;
-      minP -= rangeP * 0.08;
-      maxP += rangeP * 0.08;
-
-      const getX = (i) => padLeft + (i + 0.5) * (chartW / simulatedCandles.length);
-      const getY = (p) => padTop + ((maxP - p) / (maxP - minP)) * chartH;
-
-      // 1. Grid Lines & Right Price Axis
-      ctx.strokeStyle = 'rgba(48, 54, 61, 0.45)';
-      ctx.lineWidth = 1;
-      ctx.font = '10px JetBrains Mono, monospace';
-      ctx.fillStyle = '#8b949e';
-      ctx.textAlign = 'left';
-
-      const gridSteps = 4;
-      const dec = selectedStock.price < 10 ? 3 : 2;
-      for (let g = 0; g <= gridSteps; g++) {
-        const val = minP + ((maxP - minP) * g) / gridSteps;
-        const y = getY(val);
-        ctx.beginPath();
-        ctx.moveTo(padLeft, y);
-        ctx.lineTo(width - padRight, y);
-        ctx.stroke();
-        ctx.fillText(val.toFixed(dec), width - padRight + 5, y + 3);
-      }
-
-      // Highlight Squeeze / Breakout Zone Box (Replicating user's shaded rectangle)
-      if (selectedStock.stage === 'BREAKOUT' || selectedStock.stage === 'PULLBACK') {
-        const boxStartX = getX(20);
-        const boxEndX = getX(simulatedCandles.length - 1);
-        ctx.fillStyle = 'rgba(63, 185, 80, 0.05)';
-        ctx.fillRect(boxStartX, padTop, boxEndX - boxStartX, chartH);
-        ctx.strokeStyle = 'rgba(63, 185, 80, 0.25)';
-        ctx.strokeRect(boxStartX, padTop, boxEndX - boxStartX, chartH);
-      } else if (selectedStock.stage === 'SQUEEZE') {
-        const boxStartX = getX(45);
-        const boxEndX = getX(simulatedCandles.length - 1);
-        ctx.fillStyle = 'rgba(210, 153, 34, 0.07)';
-        ctx.fillRect(boxStartX, padTop, boxEndX - boxStartX, chartH);
-        ctx.strokeStyle = 'rgba(210, 153, 34, 0.35)';
-        ctx.strokeRect(boxStartX, padTop, boxEndX - boxStartX, chartH);
-      }
-
-      // 2. Long-Term Dual-Color MA Band (Green Top / Red Bottom with translucent fill)
-      ctx.beginPath();
-      simulatedCandles.forEach((c, i) => {
-        const x = getX(i), y = getY(c.maLongTop);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      for (let i = simulatedCandles.length - 1; i >= 0; i--) {
-        ctx.lineTo(getX(i), getY(simulatedCandles[i].maLongBot));
-      }
-      ctx.closePath();
-      ctx.fillStyle = 'rgba(46, 160, 67, 0.22)';
-      ctx.fill();
-
-      // Long Band Top Edge (Green)
-      ctx.beginPath();
-      ctx.strokeStyle = '#2ea043';
-      ctx.lineWidth = 1.2;
-      simulatedCandles.forEach((c, i) => {
-        const x = getX(i), y = getY(c.maLongTop);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      // Long Band Bottom Edge (Red)
-      ctx.beginPath();
-      ctx.strokeStyle = '#f85149';
-      ctx.lineWidth = 1.2;
-      simulatedCandles.forEach((c, i) => {
-        const x = getX(i), y = getY(c.maLongBot);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      // 3. Bollinger Bands (Upper Red, Lower Teal)
-      ctx.beginPath();
-      ctx.strokeStyle = 'rgba(248, 81, 73, 0.65)';
-      ctx.lineWidth = 1;
-      simulatedCandles.forEach((c, i) => {
-        const x = getX(i), y = getY(c.bbUp);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
-      ctx.lineWidth = 1;
-      simulatedCandles.forEach((c, i) => {
-        const x = getX(i), y = getY(c.bbLow);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-
-      // 4. Mid-Term Bright Green MA Line (The Core "Life Line" from user's charts)
-      ctx.beginPath();
-      ctx.strokeStyle = '#00ff66';
-      ctx.lineWidth = 2.4;
-      ctx.shadowColor = 'rgba(0, 255, 102, 0.45)';
-      ctx.shadowBlur = 6;
-      simulatedCandles.forEach((c, i) => {
-        const x = getX(i), y = getY(c.maMid);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-      });
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-
-      // 5. Short-Term Dynamic Color MA Line
-      for (let i = 1; i < simulatedCandles.length; i++) {
-        const prev = simulatedCandles[i - 1];
-        const curr = simulatedCandles[i];
-        ctx.beginPath();
-        ctx.strokeStyle = curr.maShort >= prev.maShort ? '#3fb950' : '#f85149';
-        ctx.lineWidth = 1.4;
-        ctx.moveTo(getX(i - 1), getY(prev.maShort));
-        ctx.lineTo(getX(i), getY(curr.maShort));
-        ctx.stroke();
-      }
-
-      // 6. Candlesticks & Bottom Volume Bars
-      const barW = Math.max(2, (chartW / simulatedCandles.length) * 0.62);
-      const volBaseY = height - 6;
-
-      simulatedCandles.forEach((c, i) => {
-        const x = getX(i);
-        const isUp = c.close >= c.open;
-        const color = isUp ? '#2ea043' : '#f85149';
-
-        // Wick
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x, getY(c.high));
-        ctx.lineTo(x, getY(c.low));
-        ctx.stroke();
-
-        // Body
-        const yOpen = getY(c.open);
-        const yClose = getY(c.close);
-        const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
-        ctx.fillStyle = color;
-        ctx.fillRect(x - barW / 2, Math.min(yOpen, yClose), barW, bodyH);
-
-        // Volume Bar
-        const vHeight = (c.vol / maxVol) * volH;
-        ctx.fillStyle = isUp ? 'rgba(46, 160, 67, 0.55)' : 'rgba(248, 81, 73, 0.55)';
-        ctx.fillRect(x - barW / 2, volBaseY - vHeight, barW, vHeight);
-      });
-
-      // 7. Entry Signal Marker
-      const signalIdx = selectedStock.stage === 'SQUEEZE' ? simulatedCandles.length - 1 : (selectedStock.stage === 'PULLBACK' ? simulatedCandles.length - 3 : 24);
-      const sigCandle = simulatedCandles[signalIdx];
-      const sigX = getX(signalIdx);
-      const sigY = getY(sigCandle.low) + 14;
-
-      ctx.fillStyle = '#00ff66';
-      ctx.beginPath();
-      ctx.moveTo(sigX, sigY - 8);
-      ctx.lineTo(sigX - 5, sigY);
-      ctx.lineTo(sigX + 5, sigY);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.font = 'bold 10px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(selectedStock.stage === 'SQUEEZE' ? '蓄勢點' : '買點', sigX, sigY + 11);
-
-      // 8. Interactive Crosshair
-      if (hoverIdx >= 0 && hoverIdx < simulatedCandles.length) {
-        const hc = simulatedCandles[hoverIdx];
-        const hx = getX(hoverIdx);
-        const hy = getY(hc.close);
-
-        ctx.strokeStyle = 'rgba(201, 209, 217, 0.45)';
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.moveTo(hx, padTop);
-        ctx.lineTo(hx, height - 6);
-        ctx.moveTo(padLeft, hy);
-        ctx.lineTo(width - padRight, hy);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-    }
-
-    // Canvas Mouse/Touch Hover Handling
-    const canvasEl = document.getElementById('mtfCanvas');
-    const tooltipEl = document.getElementById('chart-tooltip');
-
-    function handlePointerMove(clientX) {
-      const rect = canvasEl.getBoundingClientRect();
-      const relX = clientX - rect.left - 10;
-      const chartW = rect.width - 62;
-      const idx = Math.floor((relX / chartW) * simulatedCandles.length);
-
-      if (idx >= 0 && idx < simulatedCandles.length) {
-        const c = simulatedCandles[idx];
-        const dec = selectedStock.price < 10 ? 3 : 2;
-        document.getElementById('tt-time').textContent = c.time;
-        document.getElementById('tt-close').textContent = c.close.toFixed(dec);
-        document.getElementById('tt-ma-mid').textContent = c.maMid.toFixed(dec);
-        document.getElementById('tt-ma-long').textContent = c.maLongTop.toFixed(dec);
-        tooltipEl.classList.remove('hidden');
-
-        const ctx = canvasEl.getContext('2d');
-        const dpr = window.devicePixelRatio || 1;
+      function plotLine(key, color, dash = []) {
         ctx.save();
-        ctx.scale(dpr, dpr);
-        drawChart(ctx, rect.width, rect.height, idx);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        series.forEach((pt, idx) => {
+          const val = pt[key];
+          if (typeof val !== "number") return;
+          const x = xPos(idx);
+          const y = yPos(val);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      plotLine("bb_upper", "rgba(56, 189, 248, 0.55)", [4, 4]);
+      plotLine("bb_lower", "rgba(56, 189, 248, 0.55)", [4, 4]);
+      plotLine("ema144", "#f59e0b", []);
+      plotLine("ema60", "#16c784", []);
+      plotLine("close", "#e6edf7", []);
+
+      if (typeof stopLoss === "number" && !Number.isNaN(stopLoss) && stopLoss >= minVal && stopLoss <= maxVal) {
+        const yStop = yPos(stopLoss);
+        ctx.save();
+        ctx.strokeStyle = "#ea3943";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(padX, yStop);
+        ctx.lineTo(w - padX, yStop);
+        ctx.stroke();
         ctx.restore();
       }
     }
 
-    canvasEl.addEventListener('mousemove', e => handlePointerMove(e.clientX));
-    canvasEl.addEventListener('touchmove', e => {
-      if (e.touches.length > 0) handlePointerMove(e.touches[0].clientX);
-    }, { passive: true });
-
-    canvasEl.addEventListener('mouseleave', () => {
-      tooltipEl.classList.add('hidden');
-      resizeAndDrawChart();
+    document.querySelectorAll(".filters button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentStage = btn.dataset.stage;
+        render();
+      });
     });
 
-    // ==================== UTILITIES (COPY & MANUAL SCAN) ====================
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('translate-y-20', 'opacity-0');
-      setTimeout(() => {
-        toast.classList.add('translate-y-20', 'opacity-0');
-      }, 2600);
-    }
-
-    function copyCode(elementId) {
-      const codeText = document.getElementById(elementId).innerText;
-      const textarea = document.createElement('textarea');
-      textarea.value = codeText;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      showToast('已複製完整代碼至剪貼簿！');
-    }
-
-    function triggerManualScan() {
-      const icon = document.getElementById('scan-icon');
-      icon.classList.add('animate-spin');
-      setTimeout(() => {
-        icon.classList.remove('animate-spin');
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        document.getElementById('last-scan-time').textContent = `${hh}:${mm} HKT`;
-        showToast('已完成 548 隻港股通多週期均線掃描！');
-      }, 700);
-    }
-
-    // ==================== INITIALIZATION ====================
-    window.addEventListener('resize', resizeAndDrawChart);
-    window.addEventListener('DOMContentLoaded', () => {
-      renderTable();
-      selectStock('01177');
-    });
+    document.getElementById("refreshBtn").addEventListener("click", loadSignals);
+    loadSignals();
   </script>
 </body>
 </html>
