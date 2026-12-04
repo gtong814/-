@@ -291,6 +291,7 @@
 
   <div class="filter-bar">
     <button class="tab active" data-stage="ALL" onclick="setStage('ALL', this)">全部信號</button>
+    <button class="tab" data-stage="準備爆升" onclick="setStage('準備爆升', this)">準備爆升</button>
     <button class="tab" data-stage="階段二" onclick="setStage('階段二', this)">階段二：放量起爆</button>
     <button class="tab" data-stage="階段三" onclick="setStage('階段三', this)">階段三：回踩亮燈線</button>
     <button class="tab" data-stage="階段一" onclick="setStage('階段一', this)">階段一：均線黏合蓄勢</button>
@@ -398,7 +399,8 @@
         const stageOk = currentStage === "ALL" || (item.stage || "").includes(currentStage);
         const searchOk = !q ||
           (item.symbol || "").toLowerCase().includes(q) ||
-          (item.name || "").toLowerCase().includes(q);
+          (item.name || "").toLowerCase().includes(q) ||
+          (item.stage || "").toLowerCase().includes(q);
         return stageOk && searchOk;
       });
 
@@ -623,7 +625,6 @@
         ctx.fillRect(x - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
       });
 
-      // 波段結構標記（S2, S3...）
       const pivots = [];
       for (let i = 2; i < candles.length - 2; i++) {
         const lPrev2 = Number(candles[i - 2].low), lPrev1 = Number(candles[i - 1].low);
@@ -637,7 +638,7 @@
       }
 
       pivots.forEach((p, idx) => {
-        const labelNum = idx + 2; // 由 S2 開始，貼近你張圖嘅 S2 / S3 標記
+        const labelNum = idx + 2;
         const x = toX(p.idx);
         const y = toY(p.low) + 14;
         ctx.save();
