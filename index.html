@@ -407,11 +407,14 @@
       const listEl = document.getElementById("stockList");
       listEl.innerHTML = "";
       filtered.forEach(item => {
-        const div = document.createElement("div");
+      const div = document.createElement("div");
         div.className = "row-item" + (item.symbol === selectedSymbol ? " active" : "");
         const chg = Number(item.chg_pct || 0);
         const cls = chg >= 0 ? "up" : "down";
         const sign = chg >= 0 ? "+" : "";
+        const rawPx = item.close ?? item.price ?? item.last_price ?? item.lastPrice;
+        const pxNum = Number(rawPx);
+        const pxText = Number.isFinite(pxNum) && pxNum > 0 ? pxNum.toFixed(3) : "--";
         div.innerHTML = `
           <div>
             <div class="code-txt">${item.symbol}</div>
@@ -419,7 +422,7 @@
             <div class="stage-mini">${item.stage || ""}</div>
           </div>
           <div class="px-txt">
-            <div class="${cls}">${Number(item.price).toFixed(3)}</div>
+            <div class="${cls}">${pxText}</div>
             <div class="${cls}" style="font-size:10px;">${sign}${chg.toFixed(2)}%</div>
           </div>
         `;
@@ -427,7 +430,6 @@
         listEl.appendChild(div);
       });
     }
-
     function buildFallbackPlan(item) {
       const px = Number(item.price || 0);
       const e60 = Number(item.ema60_1m || px);
