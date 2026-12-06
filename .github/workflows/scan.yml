@@ -1,22 +1,16 @@
-name: HK Connect Multi-Timeframe Screener
+name: Daily HK Signals Update
 
 on:
   schedule:
-    - cron: "*/5 1-8 * * 1-5"
-  workflow_dispatch:
-
-concurrency:
-  group: hk-connect-screener
-  cancel-in-progress: true
+    - cron: "30 8 * * 1-5"
+  workflow_dispatch: {}
 
 permissions:
   contents: write
 
 jobs:
-  screen-hk-connect:
+  update-signals:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -25,29 +19,24 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: "pip"
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
-      - name: Build 500 universe and run screener
-        env:
-          TZ: Asia/Hong_Kong
+      - name: Run scanner (main.py)
         run: |
-          python build_500_universe.py
-          python main.py
+          py main.py || python main.py
 
-      - name: Commit and push updated signals
+      - name: Commit and push updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/signals.json data/hk_connect_universe.json
-
+          git add -A
           if git diff --staged --quiet; then
-            echo "No changes; skipping commit."
+            echo "No changes to commit."
           else
-            git commit -m "chore: update 500 signals ($(TZ=Asia/Hong_Kong date '+%Y-%m-%d %H:%M HKT'))"
+            git commit -m "chore: update signals.json after HK market close"
             git push
           fi
