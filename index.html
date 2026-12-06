@@ -393,16 +393,18 @@
       renderList();
     }
 
-    function renderList() {
-      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-      const filtered = allSignals.filter(item => {
-        const stageOk = currentStage === "ALL" || (item.stage || "").includes(currentStage);
-        const searchOk = !q ||
-          (item.symbol || "").toLowerCase().includes(q) ||
-          (item.name || "").toLowerCase().includes(q) ||
-          (item.stage || "").toLowerCase().includes(q);
-        return stageOk && searchOk;
-      });
+   function renderList() {
+        const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+        const filtered = allSignals.filter(item => {
+          const stageTag = `${item.stage || ""} ${item.setup || ""}`;
+          const stageOk = currentStage === "ALL" || stageTag.includes(currentStage);
+          const searchOk = !q ||
+            (item.symbol || "").toLowerCase().includes(q) ||
+            (item.name || "").toLowerCase().includes(q) ||
+            (item.stage || "").toLowerCase().includes(q) ||
+            (item.setup || "").toLowerCase().includes(q);
+          return stageOk && searchOk;
+        });
 
       const listEl = document.getElementById("stockList");
       listEl.innerHTML = "";
