@@ -126,7 +126,7 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 230px 1fr;
+      grid-template-columns: 235px 1fr;
       min-height: calc(100vh - 78px);
     }
     @media (max-width: 900px) {
@@ -166,6 +166,7 @@
     .code-txt { font-size: 12px; font-weight: 800; color: #ffffff; }
     .name-txt { font-size: 10px; color: var(--muted); }
     .stage-mini { font-size: 10px; color: var(--neon); margin-top: 1px; font-weight: 600; }
+    .flow-mini { font-size: 10px; color: var(--amber); margin-top: 1px; font-weight: 600; }
     .px-txt { text-align: right; font-size: 12px; font-weight: 800; }
     .up { color: var(--green); }
     .down { color: var(--red); }
@@ -216,6 +217,14 @@
       color: var(--cyan);
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
+    .flow-badge {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
     .ext-link {
       font-size: 10px;
       color: #cbd5e1;
@@ -265,7 +274,7 @@
       position: absolute;
       right: 66px;
       bottom: 30px;
-      width: 196px;
+      width: 204px;
       background: rgba(10, 16, 28, 0.94);
       border: 1px solid #334155;
       border-radius: 6px;
@@ -332,7 +341,7 @@
   <div class="topbar">
     <div>
       <h1>港股通多均線選股儀表板（綠升紅跌 · S2 / S3 結構視角）</h1>
-      <div class="sub">日線結構 · EMA5 / 10 / 20 / 60（亮燈線） · EMA576 / 676 雙色帶 · 布林通道 · S2/S3 標記</div>
+      <div class="sub">日線結構 · EMA5 / 10 / 20 / 60（亮燈線） · EMA576 / 676 雙色帶 · 布林通道 · S2/S3 標記 · 量能資金流</div>
     </div>
     <div class="meta-group">
       <span class="chip" id="updatedAt">更新時間：載入中...</span>
@@ -358,7 +367,7 @@
         <option value="px_asc">股價：低 → 高</option>
         <option value="code_asc">代號：小 → 大</option>
       </select>
-      <input class="search" id="searchInput" type="text" placeholder="搜尋代號/名稱..." oninput="renderList()" />
+      <input class="search" id="searchInput" type="text" placeholder="搜尋代號/名稱/資金流..." oninput="renderList()" />
     </div>
   </div>
 
@@ -378,7 +387,8 @@
         <div class="tv-head">
           <div class="tv-title-left">
             <div class="tv-sym" id="tvTitle">請選擇股票</div>
-            <a class="ext-link" id="hkexLink" href="https://www.hkexnews.hk/" target="_blank" rel="noopener">披露易</a>
+            <span class="flow-badge" id="tvFlowBadge" style="display:none;">-</span>
+            <a class="ext-link" id="hkexLink" href="https://www.hkexnews.hk/index_c.htm" target="_blank" rel="noopener">披露易</a>
             <a class="ext-link" id="tvExtLink" href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>
           </div>
           <div class="tv-price" id="tvPrice">-</div>
@@ -407,6 +417,7 @@
             <div class="dp-row"><span class="dp-k">EMA20</span><span class="dp-v c" id="dpE20">-</span></div>
             <div class="dp-row"><span class="dp-k">雙色帶</span><span class="dp-v a" id="dpLong">-</span></div>
             <div class="dp-row"><span class="dp-k">布林上下</span><span class="dp-v" id="dpBoll">-</span></div>
+            <div class="dp-row"><span class="dp-k">資金流</span><span class="dp-v a" id="dpFlow">-</span></div>
           </div>
         </div>
       </div>
@@ -445,6 +456,18 @@
       const raw = item.close ?? item.price ?? item.last_price ?? item.lastPrice;
       const num = Number(raw);
       return Number.isFinite(num) && num > 0 ? num : null;
+    }
+
+    function formatFlowSummary(item) {
+      const flow = item && typeof item.flow === "object" && item.flow !== null ? item.flow : {};
+      const tag = flow.flow_tag || "";
+      const ratio = flow.vol_ratio != null && Number.isFinite(Number(flow.vol_ratio))
+        ? `${Number(flow.vol_ratio).toFixed(2)}x`
+        : "";
+      if (ratio && tag) return `量比 ${ratio} · ${tag}`;
+      if (tag) return tag;
+      if (ratio) return `量比 ${ratio}`;
+      return "";
     }
 
     function updateTabCounts() {
@@ -511,12 +534,14 @@
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const filtered = allSignals.filter(item => {
         const stageTag = `${item.stage || ""} ${item.setup || ""}`;
+        const flowTag = formatFlowSummary(item);
         const stageOk = currentStage === "ALL" || stageTag.includes(currentStage);
         const searchOk = !q ||
           (item.symbol || "").toLowerCase().includes(q) ||
           (item.name || "").toLowerCase().includes(q) ||
           (item.stage || "").toLowerCase().includes(q) ||
-          (item.setup || "").toLowerCase().includes(q);
+          (item.setup || "").toLowerCase().includes(q) ||
+          flowTag.toLowerCase().includes(q);
         return stageOk && searchOk;
       });
 
@@ -539,11 +564,13 @@
         const sign = chg >= 0 ? "+" : "";
         const pxNum = getItemPrice(item);
         const pxText = pxNum != null ? pxNum.toFixed(3) : "--";
+        const flowText = formatFlowSummary(item);
         div.innerHTML = `
           <div>
             <div class="code-txt">${item.symbol}</div>
             <div class="name-txt">${item.name || ""}</div>
             <div class="stage-mini">${item.stage || ""}</div>
+            ${flowText ? `<div class="flow-mini">${flowText}</div>` : ""}
           </div>
           <div class="px-txt">
             <div class="${cls}">${pxText}</div>
@@ -562,7 +589,8 @@
         const px = getItemPrice(s);
         const chg = Number(s.chg_pct || 0);
         const sign = chg >= 0 ? "+" : "";
-        return `${s.symbol} ${s.name || ""} | ${px != null ? px.toFixed(3) : "--"} (${sign}${chg.toFixed(2)}%) | ${s.setup || s.stage || ""}`;
+        const flowTxt = formatFlowSummary(s);
+        return `${s.symbol} ${s.name || ""} | ${px != null ? px.toFixed(3) : "--"} (${sign}${chg.toFixed(2)}%) | ${s.setup || s.stage || ""}${flowTxt ? ` | ${flowTxt}` : ""}`;
       });
       const text = `【${title}（共 ${currentFiltered.length} 檔）】\n` + lines.join("\n");
       const btn = document.getElementById("copyListBtn");
@@ -612,12 +640,14 @@
         buyZone = `${zoneLow.toFixed(3)} - ${zoneHigh.toFixed(3)}`;
       }
 
-      const entryRule =
+      const flowTxt = formatFlowSummary(item);
+      const baseEntry =
         tp.entry_rule ||
         tp.headline ||
         item.headline ||
         item.setup ||
         "留意回踩亮燈線 EMA60 或支撐區承接轉強訊號";
+      const entryRule = flowTxt ? `${baseEntry}（${flowTxt}）` : baseEntry;
 
       const stopCandidate = Number(tp.boll_lower ?? (zoneLow != null ? zoneLow * 0.97 : null) ?? (pxNum != null ? pxNum * 0.96 : null));
       const validStop = Number.isFinite(stopCandidate) && stopCandidate > 0 ? stopCandidate : null;
@@ -673,13 +703,15 @@
         (bUp != null && bLo != null)
           ? `${Number(bUp).toFixed(2)} / ${Number(bLo).toFixed(2)}`
           : "-";
+
+      const flowSummary = formatFlowSummary(item);
+      document.getElementById("dpFlow").textContent = flowSummary || "-";
     }
 
     function updateExternalLinks(symbol) {
       const digits = String(symbol || "").replace(/\.HK$/i, "").replace(/^0+/, "") || "1";
       const padded = digits.padStart(5, "0");
-      document.getElementById("hkexLink").href =
-        `https://www.hkexnews.hk/index_c.htm`;
+      document.getElementById("hkexLink").href = `https://www.hkexnews.hk/index_c.htm`;
       document.getElementById("tvExtLink").href =
         `https://www.tradingview.com/chart/?symbol=HKEX%3A${Number(padded)}`;
     }
@@ -703,6 +735,15 @@
       document.getElementById("tvTitle").innerHTML =
         `${item.symbol} · ${item.name || ""} <span class="tv-badge">${item.stage || ""}</span>`;
       document.getElementById("tvHeadline").textContent = item.headline || item.setup || "";
+
+      const flowBadge = document.getElementById("tvFlowBadge");
+      const flowTxt = formatFlowSummary(item);
+      if (flowTxt) {
+        flowBadge.textContent = flowTxt;
+        flowBadge.style.display = "inline-block";
+      } else {
+        flowBadge.style.display = "none";
+      }
 
       const tp = item.trade_plan || {};
       const candles = Array.isArray(item.candles) ? item.candles : [];
