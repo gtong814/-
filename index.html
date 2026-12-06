@@ -362,6 +362,12 @@
       return rawText.replace(/\b(NaN|Infinity|-Infinity)\b/g, "null");
     }
 
+    function getItemPrice(item) {
+      const raw = item.close ?? item.price ?? item.last_price ?? item.lastPrice;
+      const num = Number(raw);
+      return Number.isFinite(num) && num > 0 ? num : null;
+    }
+
     async function loadSignals(force = false) {
       const errBox = document.getElementById("errorBox");
       errBox.style.display = "none";
@@ -393,30 +399,29 @@
       renderList();
     }
 
-   function renderList() {
-        const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-        const filtered = allSignals.filter(item => {
-          const stageTag = `${item.stage || ""} ${item.setup || ""}`;
-          const stageOk = currentStage === "ALL" || stageTag.includes(currentStage);
-          const searchOk = !q ||
-            (item.symbol || "").toLowerCase().includes(q) ||
-            (item.name || "").toLowerCase().includes(q) ||
-            (item.stage || "").toLowerCase().includes(q) ||
-            (item.setup || "").toLowerCase().includes(q);
-          return stageOk && searchOk;
-        });
+    function renderList() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const filtered = allSignals.filter(item => {
+        const stageTag = `${item.stage || ""} ${item.setup || ""}`;
+        const stageOk = currentStage === "ALL" || stageTag.includes(currentStage);
+        const searchOk = !q ||
+          (item.symbol || "").toLowerCase().includes(q) ||
+          (item.name || "").toLowerCase().includes(q) ||
+          (item.stage || "").toLowerCase().includes(q) ||
+          (item.setup || "").toLowerCase().includes(q);
+        return stageOk && searchOk;
+      });
 
       const listEl = document.getElementById("stockList");
       listEl.innerHTML = "";
       filtered.forEach(item => {
-      const div = document.createElement("div");
+        const div = document.createElement("div");
         div.className = "row-item" + (item.symbol === selectedSymbol ? " active" : "");
         const chg = Number(item.chg_pct || 0);
         const cls = chg >= 0 ? "up" : "down";
         const sign = chg >= 0 ? "+" : "";
-        const rawPx = item.close ?? item.price ?? item.last_price ?? item.lastPrice;
-        const pxNum = Number(rawPx);
-        const pxText = Number.isFinite(pxNum) && pxNum > 0 ? pxNum.toFixed(3) : "--";
+        const pxNum = getItemPrice(item);
+        const pxText = pxNum != null ? pxNum.toFixed(3) : "--";
         div.innerHTML = `
           <div>
             <div class="code-txt">${item.symbol}</div>
@@ -432,19 +437,47 @@
         listEl.appendChild(div);
       });
     }
+
     function buildFallbackPlan(item) {
-      const px = Number(item.price || 0);
-      const e60 = Number(item.ema60_1m || px);
-      const e576 = Number(item.ema576_1m || e60);
-      const e676 = Number(item.ema676_1m || e576);
-      const lowBand = Math.min(e576 || px, e676 || px);
-      const buyLow = (Math.min(px, Math.max(e60, lowBand)) * 0.992).toFixed(3);
-      const buyHigh = (px * 1.005).toFixed(3);
-      const stopPx = (Math.min(px, e60, lowBand || px) * 0.975).toFixed(3);
+      const pxNum = getItemPrice(item);
+      const tp = item.trade_plan || {};
+      const lowCandidate = Number(tp.boll_lower ?? tp.support);
+      const highCandidate = Number(tp.support ?? tp.boll_mid ?? tp.resistance);
+
+      const validLow = Number.isFinite(lowCandidate) && lowCandidate > 0 ? lowCandidate : null;
+      const validHigh = Number.isFinite(highCandidate) && highCandidate > 0 ? highCandidate : null;
+
+      let buyZone = "-";
+      if (validLow != null && validHigh != null) {
+        const a = Math.min(validLow, validHigh);
+        const b = Math.max(validLow, validHigh);
+        buyZone = `${a.toFixed(3)} – ${b.toFixed(3)}`;
+      } else if (validLow != null) {
+        buyZone = `${validLow.toFixed(3)} 附近`;
+      } else if (validHigh != null) {
+        buyZone = `${validHigh.toFixed(3)} 附近`;
+      } else if (pxNum != null) {
+        buyZone = `${(pxNum * 0.99).toFixed(3)} – ${(pxNum * 1.005).toFixed(3)}`;
+      }
+
+      const entryRule =
+        tp.entry_rule ||
+        tp.headline ||
+        item.headline ||
+        item.setup ||
+        "留意回踩亮燈線 EMA60 或支撐區承接轉強訊號";
+
+      const stopCandidate = Number(tp.boll_lower ?? (validLow != null ? validLow * 0.97 : null) ?? (pxNum != null ? pxNum * 0.96 : null));
+      const riskRule =
+        tp.risk_rule ||
+        (Number.isFinite(stopCandidate) && stopCandidate > 0
+          ? `跌破 ${stopCandidate.toFixed(3)} 留意結構轉弱，嚴格控制單筆倉位`
+          : "跌破關鍵支撐留意結構轉弱，嚴格控制單筆倉位");
+
       return {
-        buy_zone: `${buyLow} – ${buyHigh}`,
-        entry_rule: item.setup || "留意回踩亮燈線 EMA60 或長期帶 EMA576/676 承接轉強訊號",
-        risk_rule: `跌破支撐參考 ${stopPx} 留意轉弱風險，嚴格控制單筆倉位`
+        buy_zone: buyZone,
+        entry_rule: entryRule,
+        risk_rule: riskRule
       };
     }
 
@@ -454,10 +487,11 @@
       const item = allSignals.find(s => s.symbol === symbol);
       if (!item) return;
 
+      const pxNum = getItemPrice(item);
       const chg = Number(item.chg_pct || 0);
       const sign = chg >= 0 ? "+" : "";
       const pxEl = document.getElementById("tvPrice");
-      pxEl.textContent = `${Number(item.price).toFixed(3)} (${sign}${chg.toFixed(2)}%)`;
+      pxEl.textContent = `${pxNum != null ? pxNum.toFixed(3) : "--"} (${sign}${chg.toFixed(2)}%)`;
       pxEl.className = "tv-price " + (chg >= 0 ? "up" : "down");
 
       document.getElementById("tvTitle").innerHTML =
@@ -465,24 +499,33 @@
       document.getElementById("tvHeadline").textContent = item.headline || item.setup || "";
 
       const stats = item.panel_stats || {};
+      const tp = item.trade_plan || {};
       const candles = Array.isArray(item.candles) ? item.candles : [];
       const last = candles.length ? candles[candles.length - 1] : {};
 
       document.getElementById("dpStage").textContent = (item.stage || "").split("：")[0] || "-";
       document.getElementById("dpDate").textContent = stats.time || last.date || "-";
-      document.getElementById("dpClose").textContent = Number(item.price).toFixed(3);
+      document.getElementById("dpClose").textContent = pxNum != null ? pxNum.toFixed(3) : "--";
       document.getElementById("dpE60").textContent =
         item.ema60_1m != null ? Number(item.ema60_1m).toFixed(3) : "-";
       document.getElementById("dpE20").textContent =
         item.ema20_1m != null ? Number(item.ema20_1m).toFixed(3) : "-";
       document.getElementById("dpLong").textContent =
         stats.long_band || `${item.ema576_1m ?? "-"} / ${item.ema676_1m ?? "-"}`;
+      const bUp = item.boll_upper ?? tp.boll_upper;
+      const bLo = item.boll_lower ?? tp.boll_lower;
       document.getElementById("dpBoll").textContent =
-        (item.boll_upper != null && item.boll_lower != null)
-          ? `${Number(item.boll_upper).toFixed(2)} / ${Number(item.boll_lower).toFixed(2)}`
+        (bUp != null && bLo != null)
+          ? `${Number(bUp).toFixed(2)} / ${Number(bLo).toFixed(2)}`
           : "-";
 
-      const plan = (item.trade_plan && item.trade_plan.buy_zone) ? item.trade_plan : buildFallbackPlan(item);
+      const hasExplicitPlan = !!(tp && tp.buy_zone && tp.buy_zone !== "0.000 - 0.000" && tp.buy_zone !== "0.000 – 0.000");
+      const fallback = buildFallbackPlan(item);
+      const plan = {
+        buy_zone: hasExplicitPlan ? tp.buy_zone : fallback.buy_zone,
+        entry_rule: (tp && tp.entry_rule) ? tp.entry_rule : fallback.entry_rule,
+        risk_rule: (tp && tp.risk_rule) ? tp.risk_rule : fallback.risk_rule
+      };
       document.getElementById("exBuyZone").textContent = plan.buy_zone;
       document.getElementById("exEntry").textContent = plan.entry_rule;
       document.getElementById("exRisk").textContent = plan.risk_rule;
