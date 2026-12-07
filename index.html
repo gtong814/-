@@ -53,6 +53,21 @@
     button:hover {
       background: #28425e;
     }
+    .btn-sniper {
+      background: #14532d;
+      border-color: #22c55e;
+      color: #bbf7d0;
+      font-weight: 700;
+    }
+    .btn-sniper:hover {
+      background: #166534;
+    }
+    .btn-sniper.active {
+      background: #22c55e;
+      border-color: #4ade80;
+      color: #052e16;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
+    }
     .chk-wrap {
       display: inline-flex;
       align-items: center;
@@ -209,6 +224,9 @@
       <div class="meta-info" id="metaInfo">載入中...</div>
     </div>
     <div class="toolbar">
+      <button id="sniperQuickBtn" class="btn-sniper" type="button" title="一鍵篩選：Sniper 評分 ≥ 70 分，且符合準備爆升或三段式 VCP">
+        一鍵精選：70分+ 準備爆升/VCP
+      </button>
       <input id="searchInput" type="text" placeholder="搜尋代號或名稱..." />
       <select id="sectorFilter" aria-label="板塊篩選">
         <option value="">全部板塊</option>
@@ -218,6 +236,7 @@
       </select>
       <select id="patternFilter" aria-label="形態篩選">
         <option value="">全部形態</option>
+        <option value="ANY_SETUP">準備爆升 或 VCP</option>
         <option value="READY">準備爆升</option>
         <option value="VCP">三段式 VCP</option>
         <option value="BOTH">VCP + 準備爆升</option>
@@ -270,6 +289,7 @@
 
     let allSignals = [];
     let selectedSymbol = null;
+    let sniper70Active = false;
 
     function escapeHtml(str) {
       return String(str ?? "")
@@ -307,7 +327,7 @@
 
     function buildScoreBadgeHtml(item) {
       const sc = getScore(item);
-      const cls = sc >= 75 ? "tag-score high" : "tag-score";
+      const cls = sc >= 70 ? "tag-score high" : "tag-score";
       return `<span class="${cls}">${sc}分</span>`;
     }
 
@@ -396,13 +416,53 @@
     function updatePatternFilterCounts(signals = []) {
       const sel = document.getElementById("patternFilter");
       if (!sel) return;
+      const anyCnt = signals.filter((x) => isReadyBreakout(x) || isVcpSetup(x)).length;
       const readyCnt = signals.filter(isReadyBreakout).length;
       const vcpCnt = signals.filter(isVcpSetup).length;
       const bothCnt = signals.filter((x) => isReadyBreakout(x) && isVcpSetup(x)).length;
       sel.options[0].textContent = `全部形態`;
-      sel.options[1].textContent = `準備爆升 (${readyCnt})`;
-      sel.options[2].textContent = `三段式 VCP (${vcpCnt})`;
-      sel.options[3].textContent = `VCP + 準備爆升 (${bothCnt})`;
+      sel.options[1].textContent = `準備爆升 或 VCP (${anyCnt})`;
+      sel.options[2].textContent = `準備爆升 (${readyCnt})`;
+      sel.options[3].textContent = `三段式 VCP (${vcpCnt})`;
+      sel.options[4].textContent = `VCP + 準備爆升 (${bothCnt})`;
+
+      const btn = document.getElementById("sniperQuickBtn");
+      if (btn) {
+        const topCnt = signals.filter(
+          (x) => x.liquid_ok !== false && getScore(x) >= 70 && (isReadyBreakout(x) || isVcpSetup(x))
+        ).length;
+        btn.textContent = sniper70Active
+          ? `✓ 已鎖定精選 (${topCnt}檔) · 按此重設`
+          : `一鍵精選：70分+ 準備爆升/VCP (${topCnt})`;
+      }
+    }
+
+    function syncSniperBtnState() {
+      const btn = document.getElementById("sniperQuickBtn");
+      if (!btn) return;
+      btn.classList.toggle("active", sniper70Active);
+      updatePatternFilterCounts(allSignals);
+    }
+
+    function toggleSniperQuickFilter() {
+      sniper70Active = !sniper70Active;
+      const patternSel = document.getElementById("patternFilter");
+      const stageSel = document.getElementById("stageFilter");
+      const sectorSel = document.getElementById("sectorFilter");
+      const searchInp = document.getElementById("searchInput");
+      const liquidChk = document.getElementById("liquidOnlyChk");
+
+      if (sniper70Active) {
+        if (searchInp) searchInp.value = "";
+        if (sectorSel) sectorSel.value = "";
+        if (stageSel) stageSel.value = "";
+        if (patternSel) patternSel.value = "ANY_SETUP";
+        if (liquidChk) liquidChk.checked = true;
+      } else {
+        if (patternSel) patternSel.value = "";
+      }
+      syncSniperBtnState();
+      renderList();
     }
 
     function getSelectedSector() {
@@ -434,8 +494,10 @@
 
       const list = allSignals.filter((item) => {
         if (liquidOnly && item.liquid_ok === false) return false;
+        if (sniper70Active && getScore(item) < 70) return false;
         if (!matchSectorFilter(item)) return false;
         if (stageVal && item.stage !== stageVal) return false;
+        if (patternVal === "ANY_SETUP" && !(isReadyBreakout(item) || isVcpSetup(item))) return false;
         if (patternVal === "READY" && !isReadyBreakout(item)) return false;
         if (patternVal === "VCP" && !isVcpSetup(item)) return false;
         if (patternVal === "BOTH" && !(isReadyBreakout(item) && isVcpSetup(item))) return false;
@@ -447,7 +509,6 @@
         return true;
       });
 
-      // 由高分至低分排序
       list.sort((a, b) => getScore(b) - getScore(a));
       return list;
     }
@@ -458,7 +519,7 @@
       listEl.innerHTML = "";
 
       if (!filtered.length) {
-        listEl.innerHTML = `<div style="padding:14px;color:#9fb0c3;font-size:13px;">沒有符合條件嘅股票（可嘗試取消勾選「日均成交 ≥ 2000萬」檢視全部）</div>`;
+        listEl.innerHTML = `<div style="padding:14px;color:#9fb0c3;font-size:13px;">沒有符合條件嘅股票（可點擊「一鍵精選」重設，或取消勾選「日均成交 ≥ 2000萬」）</div>`;
         return;
       }
 
@@ -679,9 +740,16 @@
       }
     }
 
+    document.getElementById("sniperQuickBtn").addEventListener("click", toggleSniperQuickFilter);
     document.getElementById("sectorFilter").addEventListener("change", renderList);
     document.getElementById("stageFilter").addEventListener("change", renderList);
-    document.getElementById("patternFilter").addEventListener("change", renderList);
+    document.getElementById("patternFilter").addEventListener("change", () => {
+      if (sniper70Active && document.getElementById("patternFilter").value !== "ANY_SETUP") {
+        sniper70Active = false;
+        syncSniperBtnState();
+      }
+      renderList();
+    });
     document.getElementById("liquidOnlyChk").addEventListener("change", renderList);
     document.getElementById("searchInput").addEventListener("input", renderList);
     document.getElementById("reloadBtn").addEventListener("click", loadSignals);
