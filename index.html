@@ -3,1018 +3,449 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通多均線選股儀表板（S2 / S3 結構視角）</title>
+  <title>港股通多均線結構看板（33 板塊 + 資金流）</title>
   <style>
-    :root {
-      --bg: #060a11;
-      --panel: #0c121e;
-      --panel-2: #121b2d;
-      --border: #1e2c44;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --green: #16c784;
-      --red: #ea3943;
-      --cyan: #38bdf8;
-      --amber: #f59e0b;
-      --neon: #4ade80;
-    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      background: #0b1118;
+      color: #e6edf3;
     }
-
     .topbar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      padding: 12px 16px;
+      background: #111a24;
+      border-bottom: 1px solid #223041;
     }
-    .topbar h1 {
+    .title-wrap h1 {
       margin: 0;
-      font-size: 14px;
-      font-weight: 800;
-      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
     }
-    .topbar .sub {
-      font-size: 11px;
-      color: var(--muted);
+    .meta-info {
+      font-size: 12px;
+      color: #9fb0c3;
+      margin-top: 3px;
     }
-    .meta-group {
+    .toolbar {
       display: flex;
       flex-wrap: wrap;
+      gap: 8px;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
     }
-    .chip {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 3px 8px;
-      border-radius: 5px;
-      color: #ffffff;
-    }
-    .btn {
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      padding: 4px 10px;
-      border-radius: 5px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn:hover { background: #3b82f6; }
-    .btn-ghost {
-      background: var(--panel-2);
-      color: #e2e8f0;
-      border: 1px solid var(--border);
-      padding: 4px 9px;
-      border-radius: 5px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-ghost:hover { border-color: var(--cyan); color: #ffffff; }
-
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 14px;
-      background: #080d16;
-      border-bottom: 1px solid var(--border);
-    }
-    .tab {
-      background: var(--panel);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 4px 9px;
-      border-radius: 5px;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .tab.active {
-      background: #1d4ed8;
-      color: #ffffff;
-      border-color: #60a5fa;
-    }
-    .controls-right {
-      margin-left: auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .select-sort, .search {
-      background: var(--panel);
-      color: #ffffff;
-      border: 1px solid var(--border);
-      padding: 4px 8px;
-      border-radius: 5px;
-      font-size: 11px;
-    }
-    .search { width: 150px; }
-
-    .layout {
-      display: grid;
-      grid-template-columns: 235px 1fr;
-      min-height: calc(100vh - 78px);
-    }
-    @media (max-width: 900px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-
-    .sidebar {
-      background: var(--panel);
-      border-right: 1px solid var(--border);
-      max-height: calc(100vh - 78px);
-      overflow-y: auto;
-    }
-    .sidebar-meta {
+    select, input, button {
       padding: 6px 10px;
-      font-size: 10px;
-      color: var(--muted);
-      border-bottom: 1px solid var(--border);
-      background: #090f1a;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      border-radius: 6px;
+      border: 1px solid #2b3c4f;
+      background: #162230;
+      color: #e6edf3;
+      font-size: 13px;
     }
-    .row-item {
-      padding: 7px 10px;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+    button {
       cursor: pointer;
+      background: #1e3247;
+    }
+    button:hover {
+      background: #28425e;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      height: calc(100vh - 64px);
+    }
+    .sidebar {
+      border-right: 1px solid #223041;
+      overflow-y: auto;
+      padding: 10px;
+      background: #0e1620;
+    }
+    .card {
+      padding: 10px 12px;
+      border: 1px solid #1e2d3d;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #131e2b;
+      cursor: pointer;
+    }
+    .card.active {
+      border-color: #38bdf8;
+      background: #182738;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .up { color: #22c55e; }
+    .down { color: #ef4444; }
+    .flat { color: #9fb0c3; }
+    .card-sub {
+      display: flex;
+      flex-wrap: wrap;
       gap: 6px;
-    }
-    .row-item:hover { background: rgba(56, 189, 248, 0.12); }
-    .row-item.active {
-      background: rgba(56, 189, 248, 0.2);
-      border-left: 3px solid var(--cyan);
-    }
-    .code-txt { font-size: 12px; font-weight: 800; color: #ffffff; }
-    .name-txt { font-size: 10px; color: var(--muted); }
-    .stage-mini { font-size: 10px; color: var(--neon); margin-top: 1px; font-weight: 600; }
-    .flow-mini { font-size: 10px; color: var(--amber); margin-top: 1px; font-weight: 600; }
-    .px-txt { text-align: right; font-size: 12px; font-weight: 800; }
-    .up { color: var(--green); }
-    .down { color: var(--red); }
-    .empty-tip {
-      padding: 18px 12px;
-      text-align: center;
+      align-items: center;
+      margin-top: 6px;
       font-size: 11px;
-      color: var(--muted);
     }
-
-    .workspace {
-      padding: 8px 12px;
+    .tag-sector {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #1c3147;
+      color: #93c5fd;
+    }
+    .tag-flow {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #222c38;
+      color: #cbd5e1;
+    }
+    .detail-pane {
+      padding: 16px;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 14px;
     }
-
-    .tv-frame {
-      background: #050911;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-    }
-    .tv-head {
+    .detail-header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 3px;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #223041;
     }
-    .tv-title-left {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-    }
-    .tv-sym {
-      font-size: 14px;
-      font-weight: 800;
-      color: #ffffff;
-    }
-    .tv-badge {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-    .flow-badge {
-      font-size: 10px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(245, 158, 11, 0.16);
-      color: var(--amber);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-    .ext-link {
-      font-size: 10px;
-      color: #cbd5e1;
-      text-decoration: none;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      padding: 2px 7px;
-      border-radius: 4px;
-    }
-    .ext-link:hover {
-      color: #ffffff;
-      border-color: var(--cyan);
-    }
-    .tv-price { font-size: 16px; font-weight: 800; }
-    .tv-subline {
-      font-size: 11px;
-      color: #e2e8f0;
-      margin-bottom: 5px;
-    }
-
-    .tv-legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 11px;
-      font-size: 11px;
-      color: #cbd5e1;
-      margin-bottom: 5px;
-    }
-    .lg { display: inline-flex; align-items: center; gap: 4px; }
-    .sw { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
-
-    .tv-canvas-wrap {
-      position: relative;
-      width: 100%;
+    .chart-box {
+      border: 1px solid #223041;
+      border-radius: 8px;
+      background: #101923;
+      padding: 10px;
     }
     canvas {
       width: 100%;
-      height: 455px;
+      height: 360px;
       display: block;
-      background: #050911;
-      border-radius: 6px;
-      border: 1px solid #182336;
-      cursor: crosshair;
     }
-
-    .tv-dash-panel {
-      position: absolute;
-      right: 66px;
-      bottom: 30px;
-      width: 204px;
-      background: rgba(10, 16, 28, 0.94);
-      border: 1px solid #334155;
-      border-radius: 6px;
-      padding: 6px 9px;
-      font-size: 11px;
-      pointer-events: none;
+    .panel-box {
+      border: 1px solid #223041;
+      border-radius: 8px;
+      background: #121c28;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.7;
     }
-    .dp-title {
-      font-weight: 800;
-      color: #ffffff;
-      border-bottom: 1px solid #26354d;
-      padding-bottom: 3px;
-      margin-bottom: 4px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .dp-row {
-      display: flex;
-      justify-content: space-between;
-      margin: 2px 0;
-    }
-    .dp-k { color: #cbd5e1; }
-    .dp-v { font-weight: 700; color: #ffffff; }
-    .dp-v.g { color: var(--neon); }
-    .dp-v.c { color: var(--cyan); }
-    .dp-v.a { color: var(--amber); }
-
-    .exec-strip {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--cyan);
-      border-radius: 7px;
-      padding: 8px 12px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      font-size: 11px;
-    }
-    @media (max-width: 960px) {
-      .exec-strip { grid-template-columns: 1fr; }
-    }
-    .exec-item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 6px 9px;
-    }
-    .exec-lbl { color: var(--muted); font-size: 10px; margin-bottom: 2px; }
-    .exec-txt { color: #ffffff; font-weight: 700; line-height: 1.4; }
-    .exec-txt.buy { color: var(--neon); }
-    .exec-txt.stop { color: #fda4af; }
-
-    .err-box {
-      background: rgba(234, 57, 67, 0.18);
-      border: 1px solid var(--red);
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 12px;
+    @media (max-width: 900px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .sidebar {
+        max-height: 320px;
+      }
     }
   </style>
 </head>
 <body>
   <div class="topbar">
-    <div>
-      <h1>港股通多均線選股儀表板（綠升紅跌 · S2 / S3 結構視角）</h1>
-      <div class="sub">日線結構 · EMA5 / 10 / 20 / 60（亮燈線） · EMA576 / 676 雙色帶 · 布林通道 · S2/S3 標記 · 量能資金流</div>
+    <div class="title-wrap">
+      <h1>港股通多均線結構看板</h1>
+      <div class="meta-info" id="metaInfo">載入中...</div>
     </div>
-    <div class="meta-group">
-      <span class="chip" id="updatedAt">更新時間：載入中...</span>
-      <span class="chip" id="scanStats">掃描：-</span>
-      <button class="btn-ghost" id="copyListBtn" onclick="copyFilteredList()">複製名單</button>
-      <button class="btn" onclick="loadSignals(true)">重新讀取 signals.json</button>
-    </div>
-  </div>
-
-  <div class="filter-bar">
-    <button class="tab active" data-stage="ALL" onclick="setStage('ALL', this)">全部信號</button>
-    <button class="tab" data-stage="準備爆升" onclick="setStage('準備爆升', this)">準備爆升</button>
-    <button class="tab" data-stage="階段二" onclick="setStage('階段二', this)">階段二：放量起爆</button>
-    <button class="tab" data-stage="階段三" onclick="setStage('階段三', this)">階段三：回踩亮燈線</button>
-    <button class="tab" data-stage="階段一" onclick="setStage('階段一', this)">階段一：均線黏合蓄勢</button>
-
-    <div class="controls-right">
-      <select class="select-sort" id="sortSelect" onchange="renderList()">
-        <option value="default">排序：預設</option>
-        <option value="chg_desc">升跌幅：高 → 低</option>
-        <option value="chg_asc">升跌幅：低 → 高</option>
-        <option value="px_desc">股價：高 → 低</option>
-        <option value="px_asc">股價：低 → 高</option>
-        <option value="code_asc">代號：小 → 大</option>
+    <div class="toolbar">
+      <input id="searchInput" type="text" placeholder="搜尋代號或名稱..." />
+      <select id="sectorFilter" aria-label="板塊篩選">
+        <option value="">全部板塊</option>
       </select>
-      <input class="search" id="searchInput" type="text" placeholder="搜尋代號/名稱/資金流..." oninput="renderList()" />
+      <select id="stageFilter" aria-label="階段篩選">
+        <option value="">全部階段</option>
+      </select>
+      <button id="reloadBtn" type="button">重新讀取 signals.json</button>
     </div>
   </div>
 
-  <div class="layout">
-    <div class="sidebar">
-      <div class="sidebar-meta">
-        <span id="listCountLabel">顯示 0 檔</span>
-        <span id="activeFilterLabel">全部信號</span>
-      </div>
-      <div id="stockList"></div>
-    </div>
-
-    <div class="workspace">
-      <div id="errorBox" class="err-box" style="display:none;"></div>
-
-      <div class="tv-frame">
-        <div class="tv-head">
-          <div class="tv-title-left">
-            <div class="tv-sym" id="tvTitle">請選擇股票</div>
-            <span class="flow-badge" id="tvFlowBadge" style="display:none;">-</span>
-            <a class="ext-link" id="hkexLink" href="https://www.hkexnews.hk/index_c.htm" target="_blank" rel="noopener">披露易</a>
-            <a class="ext-link" id="tvExtLink" href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>
-          </div>
-          <div class="tv-price" id="tvPrice">-</div>
+  <div class="main-grid">
+    <aside class="sidebar" id="stockList"></aside>
+    <section class="detail-pane">
+      <div class="detail-header">
+        <div>
+          <div id="detailTitle" style="font-size: 18px; font-weight: 700;">請選擇股票</div>
+          <div id="detailHeadline" style="font-size: 13px; color: #9fb0c3; margin-top: 4px;"></div>
         </div>
-        <div class="tv-subline" id="tvHeadline">-</div>
-
-        <div class="tv-legend">
-          <span class="lg"><span class="sw" style="background:#16c784;"></span>綠升</span>
-          <span class="lg"><span class="sw" style="background:#ea3943;"></span>紅跌</span>
-          <span class="lg"><span class="sw" style="background:#4ade80;height:4px;"></span>EMA60 亮燈線</span>
-          <span class="lg"><span class="sw" style="background:#38bdf8;"></span>EMA20 / 布林</span>
-          <span class="lg"><span class="sw" style="background:#c084fc;"></span>EMA10</span>
-          <span class="lg"><span class="sw" style="background:#f59e0b;"></span>EMA576 / 676 雙色帶</span>
-          <span class="lg"><span class="sw" style="background:rgba(22,199,132,0.55);height:6px;"></span>買入區間</span>
-          <span class="lg" style="color:#38bdf8;font-weight:700;">S2 / S3 波段低點</span>
-        </div>
-
-        <div class="tv-canvas-wrap">
-          <canvas id="tvCanvas" width="980" height="455"></canvas>
-
-          <div class="tv-dash-panel">
-            <div class="dp-title"><span id="dpMode">Dashboard 面板</span><span id="dpStage">-</span></div>
-            <div class="dp-row"><span class="dp-k">日期</span><span class="dp-v" id="dpDate">-</span></div>
-            <div class="dp-row"><span class="dp-k">收盤</span><span class="dp-v" id="dpClose">-</span></div>
-            <div class="dp-row"><span class="dp-k">EMA60</span><span class="dp-v g" id="dpE60">-</span></div>
-            <div class="dp-row"><span class="dp-k">EMA20</span><span class="dp-v c" id="dpE20">-</span></div>
-            <div class="dp-row"><span class="dp-k">雙色帶</span><span class="dp-v a" id="dpLong">-</span></div>
-            <div class="dp-row"><span class="dp-k">布林上下</span><span class="dp-v" id="dpBoll">-</span></div>
-            <div class="dp-row"><span class="dp-k">資金流</span><span class="dp-v a" id="dpFlow">-</span></div>
-          </div>
-        </div>
+        <div id="detailBadges" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
       </div>
 
-      <div class="exec-strip">
-        <div class="exec-item">
-          <div class="exec-lbl">建議買入區間</div>
-          <div class="exec-txt buy" id="exBuyZone">載入中...</div>
-        </div>
-        <div class="exec-item">
-          <div class="exec-lbl">買點／執行條件</div>
-          <div class="exec-txt" id="exEntry">載入中...</div>
-        </div>
-        <div class="exec-item">
-          <div class="exec-lbl">止損／風控參考</div>
-          <div class="exec-txt stop" id="exRisk">載入中...</div>
-        </div>
+      <div class="chart-box">
+        <canvas id="priceCanvas" width="960" height="360"></canvas>
       </div>
-    </div>
+
+      <div class="panel-box" id="infoPanel">
+        <div><strong>板塊：</strong><span id="panelSector">-</span></div>
+        <div><strong>日期：</strong><span id="panelDate">-</span> <strong>收市：</strong><span id="panelClose">-</span> <strong>EMA60：</strong><span id="panelLifeline">-</span></div>
+        <div><strong>長線帶（EMA576/676）：</strong><span id="panelLongBand">-</span></div>
+        <div><strong>資金流：</strong><span id="panelFlow">-</span></div>
+      </div>
+    </section>
   </div>
 
   <script>
+    const SECTORS_33 = [
+      "石油及天然氣", "煤炭", "黃金及貴金屬", "一般金屬及礦石", "紙及林業產品",
+      "化學製品", "工業", "汽車", "電器及消閒電子產品", "紡織、服裝及配飾",
+      "食物及飲料", "醫療保健", "農業產品", "鐘錶珠寶", "家庭及個人護理用品",
+      "零售", "酒店、餐飲及休閒", "媒體", "運輸", "工商及專業服務",
+      "交通設施", "電訊服務", "公用事業", "銀行", "保險",
+      "其他金融", "地產", "建築", "資訊科技器材", "軟件服務",
+      "半導體", "綜合企業", "其他"
+    ];
+
     let allSignals = [];
-    let currentFiltered = [];
-    let currentStage = "ALL";
     let selectedSymbol = null;
-    let activeStockItem = null;
-    let activePlanInfo = null;
-    let chartRenderCtx = null;
 
-    function sanitizeJsonText(rawText) {
-      return rawText.replace(/\b(NaN|Infinity|-Infinity)\b/g, "null");
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function getItemPrice(item) {
-      const raw = item.close ?? item.price ?? item.last_price ?? item.lastPrice;
-      const num = Number(raw);
-      return Number.isFinite(num) && num > 0 ? num : null;
+    function getSectorLabel(item) {
+      return item && item.sector ? item.sector : "其他";
     }
 
-    function formatFlowSummary(item) {
-      const flow = item && typeof item.flow === "object" && item.flow !== null ? item.flow : {};
-      const tag = flow.flow_tag || "";
-      const ratio = flow.vol_ratio != null && Number.isFinite(Number(flow.vol_ratio))
-        ? `${Number(flow.vol_ratio).toFixed(2)}x`
-        : "";
-      if (ratio && tag) return `量比 ${ratio} · ${tag}`;
-      if (tag) return tag;
-      if (ratio) return `量比 ${ratio}`;
-      return "";
-    }
+    function initSectorFilter(signals = []) {
+      const sel = document.getElementById("sectorFilter");
+      if (!sel) return;
 
-    function updateTabCounts() {
-      document.querySelectorAll(".tab").forEach(btn => {
-        const st = btn.getAttribute("data-stage");
-        const base = btn.getAttribute("data-base-label") || btn.textContent.replace(/\s*\(\d+\)$/, "");
-        btn.setAttribute("data-base-label", base);
-        const count = st === "ALL"
-          ? allSignals.length
-          : allSignals.filter(item => `${item.stage || ""} ${item.setup || ""}`.includes(st)).length;
-        btn.textContent = `${base} (${count})`;
-      });
-    }
+      const prevVal = sel.value;
+      const counts = {};
+      for (const s of signals) {
+        const sec = getSectorLabel(s);
+        counts[sec] = (counts[sec] || 0) + 1;
+      }
 
-    async function loadSignals(force = false) {
-      const errBox = document.getElementById("errorBox");
-      errBox.style.display = "none";
-      try {
-        const url = "./data/signals.json" + (force ? "?t=" + Date.now() : "");
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const rawText = await res.text();
-        const data = JSON.parse(sanitizeJsonText(rawText));
-        allSignals = Array.isArray(data.signals) ? data.signals : [];
-        document.getElementById("updatedAt").textContent = "更新時間：" + (data.updated_at || "-");
-        document.getElementById("scanStats").textContent =
-          `掃描 ${data.total_scanned ?? "-"} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔`;
-        updateTabCounts();
-        renderList();
-        if (allSignals.length > 0) {
-          const target = currentFiltered.find(s => s.symbol === selectedSymbol)
-            || allSignals.find(s => s.symbol === selectedSymbol)
-            || currentFiltered[0]
-            || allSignals[0];
-          selectStock(target.symbol);
-        }
-      } catch (err) {
-        errBox.style.display = "block";
-        errBox.textContent = "無法載入 ./data/signals.json（" + err.message + "）。請確認已更新 data/signals.json。";
+      const extraSectors = Object.keys(counts).filter((k) => !SECTORS_33.includes(k));
+      const orderedSectors = [...SECTORS_33, ...extraSectors];
+
+      sel.innerHTML = `<option value="">全部板塊 (${signals.length})</option>`;
+      for (const sec of orderedSectors) {
+        const n = counts[sec] || 0;
+        const opt = document.createElement("option");
+        opt.value = sec;
+        opt.textContent = n > 0 ? `${sec} (${n})` : sec;
+        sel.appendChild(opt);
+      }
+
+      if (prevVal && [...sel.options].some((o) => o.value === prevVal)) {
+        sel.value = prevVal;
       }
     }
 
-    function setStage(stage, btn) {
-      currentStage = stage;
-      document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      document.getElementById("activeFilterLabel").textContent =
-        stage === "ALL" ? "全部信號" : stage;
-      renderList();
+    function initStageFilter(signals = []) {
+      const sel = document.getElementById("stageFilter");
+      if (!sel) return;
+      const prevVal = sel.value;
+      const stages = [...new Set(signals.map((s) => s.stage).filter(Boolean))];
+      sel.innerHTML = `<option value="">全部階段</option>`;
+      for (const st of stages) {
+        const opt = document.createElement("option");
+        opt.value = st;
+        opt.textContent = st;
+        sel.appendChild(opt);
+      }
+      if (prevVal && [...sel.options].some((o) => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
     }
 
-    function getSortedList(arr) {
-      const mode = document.getElementById("sortSelect").value;
-      const copy = [...arr];
-      if (mode === "chg_desc") return copy.sort((a, b) => Number(b.chg_pct || 0) - Number(a.chg_pct || 0));
-      if (mode === "chg_asc") return copy.sort((a, b) => Number(a.chg_pct || 0) - Number(b.chg_pct || 0));
-      if (mode === "px_desc") return copy.sort((a, b) => (getItemPrice(b) ?? -1) - (getItemPrice(a) ?? -1));
-      if (mode === "px_asc") return copy.sort((a, b) => (getItemPrice(a) ?? Infinity) - (getItemPrice(b) ?? Infinity));
-      if (mode === "code_asc") return copy.sort((a, b) => String(a.symbol || "").localeCompare(String(b.symbol || "")));
-      return copy;
+    function getSelectedSector() {
+      const sel = document.getElementById("sectorFilter");
+      return sel ? sel.value : "";
+    }
+
+    function matchSectorFilter(item) {
+      const selected = getSelectedSector();
+      if (!selected) return true;
+      return getSectorLabel(item) === selected;
+    }
+
+    function formatFlowText(item) {
+      const flow = item && item.flow ? item.flow : {};
+      const ratioTxt = flow.vol_ratio != null ? `量比 ${flow.vol_ratio}x` : "量比 -";
+      const tagTxt = flow.flow_tag || "量能平穩/觀望";
+      return `${ratioTxt} · ${tagTxt}`;
+    }
+
+    function getFilteredSignals() {
+      const q = (document.getElementById("searchInput")?.value || "").trim().toUpperCase();
+      const stageVal = document.getElementById("stageFilter")?.value || "";
+      return allSignals.filter((item) => {
+        if (!matchSectorFilter(item)) return false;
+        if (stageVal && item.stage !== stageVal) return false;
+        if (q) {
+          const hay = `${item.symbol || ""} ${item.name || ""} ${getSectorLabel(item)}`.toUpperCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
     }
 
     function renderList() {
-      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
-      const filtered = allSignals.filter(item => {
-        const stageTag = `${item.stage || ""} ${item.setup || ""}`;
-        const flowTag = formatFlowSummary(item);
-        const stageOk = currentStage === "ALL" || stageTag.includes(currentStage);
-        const searchOk = !q ||
-          (item.symbol || "").toLowerCase().includes(q) ||
-          (item.name || "").toLowerCase().includes(q) ||
-          (item.stage || "").toLowerCase().includes(q) ||
-          (item.setup || "").toLowerCase().includes(q) ||
-          flowTag.toLowerCase().includes(q);
-        return stageOk && searchOk;
-      });
-
-      currentFiltered = getSortedList(filtered);
-      document.getElementById("listCountLabel").textContent = `顯示 ${currentFiltered.length} 檔`;
-
       const listEl = document.getElementById("stockList");
+      const filtered = getFilteredSignals();
       listEl.innerHTML = "";
 
-      if (!currentFiltered.length) {
-        listEl.innerHTML = `<div class="empty-tip">目前篩選條件下冇符合嘅股票</div>`;
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="padding:14px;color:#9fb0c3;font-size:13px;">沒有符合條件嘅股票</div>`;
         return;
       }
 
-      currentFiltered.forEach(item => {
+      if (!selectedSymbol || !filtered.some((x) => x.symbol === selectedSymbol)) {
+        selectedSymbol = filtered[0].symbol;
+      }
+
+      for (const item of filtered) {
+        const chg = Number(item.chg_pct ?? 0);
+        const chgClass = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
+        const chgSign = chg > 0 ? "+" : "";
+        const activeClass = item.symbol === selectedSymbol ? "card active" : "card";
+
         const div = document.createElement("div");
-        div.className = "row-item" + (item.symbol === selectedSymbol ? " active" : "");
-        const chg = Number(item.chg_pct || 0);
-        const cls = chg >= 0 ? "up" : "down";
-        const sign = chg >= 0 ? "+" : "";
-        const pxNum = getItemPrice(item);
-        const pxText = pxNum != null ? pxNum.toFixed(3) : "--";
-        const flowText = formatFlowSummary(item);
+        div.className = activeClass;
         div.innerHTML = `
-          <div>
-            <div class="code-txt">${item.symbol}</div>
-            <div class="name-txt">${item.name || ""}</div>
-            <div class="stage-mini">${item.stage || ""}</div>
-            ${flowText ? `<div class="flow-mini">${flowText}</div>` : ""}
+          <div class="card-top">
+            <span>${escapeHtml(item.symbol)} · ${escapeHtml(item.name || "")}</span>
+            <span class="${chgClass}">${item.close ?? "-"} (${chgSign}${chg}%)</span>
           </div>
-          <div class="px-txt">
-            <div class="${cls}">${pxText}</div>
-            <div class="${cls}" style="font-size:10px;">${sign}${chg.toFixed(2)}%</div>
+          <div class="card-sub">
+            <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
+            <span class="tag-flow">${escapeHtml(formatFlowText(item))}</span>
           </div>
         `;
-        div.onclick = () => selectStock(item.symbol);
-        listEl.appendChild(div);
-      });
-    }
-
-    async function copyFilteredList() {
-      if (!currentFiltered.length) return;
-      const title = currentStage === "ALL" ? "全部信號" : currentStage;
-      const lines = currentFiltered.slice(0, 50).map(s => {
-        const px = getItemPrice(s);
-        const chg = Number(s.chg_pct || 0);
-        const sign = chg >= 0 ? "+" : "";
-        const flowTxt = formatFlowSummary(s);
-        return `${s.symbol} ${s.name || ""} | ${px != null ? px.toFixed(3) : "--"} (${sign}${chg.toFixed(2)}%) | ${s.setup || s.stage || ""}${flowTxt ? ` | ${flowTxt}` : ""}`;
-      });
-      const text = `【${title}（共 ${currentFiltered.length} 檔）】\n` + lines.join("\n");
-      const btn = document.getElementById("copyListBtn");
-      try {
-        await navigator.clipboard.writeText(text);
-        btn.textContent = "已複製！";
-      } catch {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-        btn.textContent = "已複製！";
-      }
-      setTimeout(() => { btn.textContent = "複製名單"; }, 1500);
-    }
-
-    function buildFallbackPlan(item) {
-      const pxNum = getItemPrice(item);
-      const tp = item.trade_plan || {};
-      const lowCandidate = Number(tp.boll_lower ?? tp.support);
-      const highCandidate = Number(tp.support ?? tp.boll_mid ?? tp.resistance);
-
-      const validLow = Number.isFinite(lowCandidate) && lowCandidate > 0 ? lowCandidate : null;
-      const validHigh = Number.isFinite(highCandidate) && highCandidate > 0 ? highCandidate : null;
-
-      let buyZone = "-";
-      let zoneLow = null;
-      let zoneHigh = null;
-
-      if (validLow != null && validHigh != null) {
-        zoneLow = Math.min(validLow, validHigh);
-        zoneHigh = Math.max(validLow, validHigh);
-        buyZone = `${zoneLow.toFixed(3)} - ${zoneHigh.toFixed(3)}`;
-      } else if (validLow != null) {
-        zoneLow = validLow * 0.995;
-        zoneHigh = validLow * 1.005;
-        buyZone = `${validLow.toFixed(3)} 附近`;
-      } else if (validHigh != null) {
-        zoneLow = validHigh * 0.995;
-        zoneHigh = validHigh * 1.005;
-        buyZone = `${validHigh.toFixed(3)} 附近`;
-      } else if (pxNum != null) {
-        zoneLow = pxNum * 0.99;
-        zoneHigh = pxNum * 1.005;
-        buyZone = `${zoneLow.toFixed(3)} - ${zoneHigh.toFixed(3)}`;
-      }
-
-      const flowTxt = formatFlowSummary(item);
-      const baseEntry =
-        tp.entry_rule ||
-        tp.headline ||
-        item.headline ||
-        item.setup ||
-        "留意回踩亮燈線 EMA60 或支撐區承接轉強訊號";
-      const entryRule = flowTxt ? `${baseEntry}（${flowTxt}）` : baseEntry;
-
-      const stopCandidate = Number(tp.boll_lower ?? (zoneLow != null ? zoneLow * 0.97 : null) ?? (pxNum != null ? pxNum * 0.96 : null));
-      const validStop = Number.isFinite(stopCandidate) && stopCandidate > 0 ? stopCandidate : null;
-      const riskRule =
-        tp.risk_rule ||
-        (validStop != null
-          ? `跌破 ${validStop.toFixed(3)} 留意結構轉弱，嚴格控制單筆倉位`
-          : "跌破關鍵支撐留意結構轉弱，嚴格控制單筆倉位");
-
-      return {
-        buy_zone: buyZone,
-        entry_rule: entryRule,
-        risk_rule: riskRule,
-        zoneLow,
-        zoneHigh,
-        stopPrice: validStop
-      };
-    }
-
-    function updateDashPanelForCandle(item, candle, isHover = false) {
-      const stats = item.panel_stats || {};
-      const tp = item.trade_plan || {};
-      const pxNum = getItemPrice(item);
-
-      document.getElementById("dpMode").textContent = isHover ? "單日明細" : "Dashboard 面板";
-      document.getElementById("dpStage").textContent = (item.stage || "").split("：")[0] || "-";
-      document.getElementById("dpDate").textContent = (candle && candle.date) || stats.time || "-";
-
-      const cClose = candle && Number.isFinite(Number(candle.close)) ? Number(candle.close) : pxNum;
-      document.getElementById("dpClose").textContent = cClose != null ? cClose.toFixed(3) : "--";
-
-      const cE60 = candle && candle.ema60 != null && Number.isFinite(Number(candle.ema60))
-        ? Number(candle.ema60)
-        : (item.ema60_1m != null ? Number(item.ema60_1m) : null);
-      document.getElementById("dpE60").textContent = cE60 != null ? cE60.toFixed(3) : "-";
-
-      const cE20 = candle && candle.ema20 != null && Number.isFinite(Number(candle.ema20))
-        ? Number(candle.ema20)
-        : (item.ema20_1m != null ? Number(item.ema20_1m) : null);
-      document.getElementById("dpE20").textContent = cE20 != null ? cE20.toFixed(3) : "-";
-
-      if (isHover && candle && candle.ema576 != null && candle.ema676 != null) {
-        document.getElementById("dpLong").textContent =
-          `${Number(candle.ema576).toFixed(2)} / ${Number(candle.ema676).toFixed(2)}`;
-      } else {
-        document.getElementById("dpLong").textContent =
-          stats.long_band || `${item.ema576_1m ?? "-"} / ${item.ema676_1m ?? "-"}`;
-      }
-
-      const bUp = (isHover && candle && candle.boll_upper != null) ? candle.boll_upper : (item.boll_upper ?? tp.boll_upper);
-      const bLo = (isHover && candle && candle.boll_lower != null) ? candle.boll_lower : (item.boll_lower ?? tp.boll_lower);
-      document.getElementById("dpBoll").textContent =
-        (bUp != null && bLo != null)
-          ? `${Number(bUp).toFixed(2)} / ${Number(bLo).toFixed(2)}`
-          : "-";
-
-      const flowSummary = formatFlowSummary(item);
-      document.getElementById("dpFlow").textContent = flowSummary || "-";
-    }
-
-    function updateExternalLinks(symbol) {
-      const digits = String(symbol || "").replace(/\.HK$/i, "").replace(/^0+/, "") || "1";
-      const padded = digits.padStart(5, "0");
-      document.getElementById("hkexLink").href = `https://www.hkexnews.hk/index_c.htm`;
-      document.getElementById("tvExtLink").href =
-        `https://www.tradingview.com/chart/?symbol=HKEX%3A${Number(padded)}`;
-    }
-
-    function selectStock(symbol) {
-      selectedSymbol = symbol;
-      renderList();
-      const item = allSignals.find(s => s.symbol === symbol);
-      if (!item) return;
-
-      activeStockItem = item;
-      updateExternalLinks(item.symbol);
-
-      const pxNum = getItemPrice(item);
-      const chg = Number(item.chg_pct || 0);
-      const sign = chg >= 0 ? "+" : "";
-      const pxEl = document.getElementById("tvPrice");
-      pxEl.textContent = `${pxNum != null ? pxNum.toFixed(3) : "--"} (${sign}${chg.toFixed(2)}%)`;
-      pxEl.className = "tv-price " + (chg >= 0 ? "up" : "down");
-
-      document.getElementById("tvTitle").innerHTML =
-        `${item.symbol} · ${item.name || ""} <span class="tv-badge">${item.stage || ""}</span>`;
-      document.getElementById("tvHeadline").textContent = item.headline || item.setup || "";
-
-      const flowBadge = document.getElementById("tvFlowBadge");
-      const flowTxt = formatFlowSummary(item);
-      if (flowTxt) {
-        flowBadge.textContent = flowTxt;
-        flowBadge.style.display = "inline-block";
-      } else {
-        flowBadge.style.display = "none";
-      }
-
-      const tp = item.trade_plan || {};
-      const candles = Array.isArray(item.candles) ? item.candles : [];
-      const last = candles.length ? candles[candles.length - 1] : null;
-      updateDashPanelForCandle(item, last, false);
-
-      const hasExplicitPlan = !!(tp && tp.buy_zone && tp.buy_zone !== "0.000 - 0.000" && tp.buy_zone !== "0.000 – 0.000");
-      const fallback = buildFallbackPlan(item);
-      const plan = {
-        buy_zone: hasExplicitPlan ? tp.buy_zone : fallback.buy_zone,
-        entry_rule: (tp && tp.entry_rule) ? tp.entry_rule : fallback.entry_rule,
-        risk_rule: (tp && tp.risk_rule) ? tp.risk_rule : fallback.risk_rule,
-        zoneLow: fallback.zoneLow,
-        zoneHigh: fallback.zoneHigh,
-        stopPrice: fallback.stopPrice
-      };
-      activePlanInfo = plan;
-
-      document.getElementById("exBuyZone").textContent = plan.buy_zone;
-      document.getElementById("exEntry").textContent = plan.entry_rule;
-      document.getElementById("exRisk").textContent = plan.risk_rule;
-
-      drawTVChart(item, null);
-    }
-
-    function calcLocalEma(series, period) {
-      const k = 2 / (period + 1);
-      const out = [];
-      let prev = null;
-      for (let i = 0; i < series.length; i++) {
-        const v = Number(series[i]);
-        if (!Number.isFinite(v)) {
-          out.push(prev);
-          continue;
-        }
-        prev = prev == null ? v : (v * k + prev * (1 - k));
-        out.push(prev);
-      }
-      return out;
-    }
-
-    function drawTVChart(item, hoverIdx = null) {
-      const canvas = document.getElementById("tvCanvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      const candles = Array.isArray(item.candles) ? item.candles : [];
-      if (!candles.length) return;
-
-      const closes = candles.map(c => Number(c.close));
-      const ema10Arr = calcLocalEma(closes, 10);
-      const ema20Arr = calcLocalEma(closes, 20);
-
-      const pad = { top: 14, right: 62, bottom: 26, left: 12 };
-      const plotW = w - pad.left - pad.right;
-      const plotH = h - pad.top - pad.bottom;
-
-      let vals = [];
-      candles.forEach((c, idx) => {
-        ["low", "high", "ema60", "ema576", "ema676", "boll_upper", "boll_lower"].forEach(k => {
-          if (c[k] != null && Number.isFinite(Number(c[k]))) vals.push(Number(c[k]));
+        div.addEventListener("click", () => {
+          selectedSymbol = item.symbol;
+          renderList();
+          renderDetail(item);
         });
-        if (Number.isFinite(ema10Arr[idx])) vals.push(ema10Arr[idx]);
-        if (Number.isFinite(ema20Arr[idx])) vals.push(ema20Arr[idx]);
-      });
-      if (activePlanInfo) {
-        if (Number.isFinite(activePlanInfo.zoneLow)) vals.push(activePlanInfo.zoneLow);
-        if (Number.isFinite(activePlanInfo.zoneHigh)) vals.push(activePlanInfo.zoneHigh);
-        if (Number.isFinite(activePlanInfo.stopPrice)) vals.push(activePlanInfo.stopPrice);
+        listEl.appendChild(div);
       }
-      if (!vals.length) return;
 
-      let minV = Math.min(...vals);
-      let maxV = Math.max(...vals);
-      const padV = (maxV - minV) * 0.07 || 0.05;
-      minV -= padV;
-      maxV += padV;
+      const current = filtered.find((x) => x.symbol === selectedSymbol) || filtered[0];
+      if (current) renderDetail(current);
+    }
 
-      const toY = v => pad.top + (1 - (v - minV) / (maxV - minV)) * plotH;
+    function renderDetail(item) {
+      document.getElementById("detailTitle").textContent = `${item.symbol} · ${item.name || ""}`;
+      document.getElementById("detailHeadline").textContent = item.headline || item.stage || "";
+      document.getElementById("detailBadges").innerHTML = `
+        <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
+        <span class="tag-flow">${escapeHtml(item.stage || "")}</span>
+      `;
+
+      const ps = item.panel_stats || {};
+      document.getElementById("panelSector").textContent = getSectorLabel(item);
+      document.getElementById("panelDate").textContent = ps.time || "-";
+      document.getElementById("panelClose").textContent = ps.close ?? item.close ?? "-";
+      document.getElementById("panelLifeline").textContent = ps.lifeline ?? item.ema60_1m ?? "-";
+      document.getElementById("panelLongBand").textContent = ps.long_band || "-";
+      document.getElementById("panelFlow").textContent = formatFlowText(item);
+
+      drawChart(item.candles || []);
+    }
+
+    function drawChart(candles) {
+      const canvas = document.getElementById("priceCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (!candles.length) {
+        ctx.fillStyle = "#9fb0c3";
+        ctx.font = "14px sans-serif";
+        ctx.fillText("暫無歷史 K 線資料", 24, 40);
+        return;
+      }
+
+      const prices = candles.flatMap((c) => [c.low, c.high, c.ema20, c.ema60].filter((v) => typeof v === "number" && Number.isFinite(v)));
+      const minP = Math.min(...prices);
+      const maxP = Math.max(...prices);
+      const spanP = Math.max(maxP - minP, 1e-6);
+
+      const padL = 16, padR = 64, padT = 16, padB = 24;
+      const plotW = canvas.width - padL - padR;
+      const plotH = canvas.height - padT - padB;
       const stepX = plotW / candles.length;
-      const toX = i => pad.left + (i + 0.5) * stepX;
+      const yOf = (p) => padT + (1 - (p - minP) / spanP) * plotH;
 
-      chartRenderCtx = { candles, pad, plotW, plotH, minV, maxV, toX, toY, stepX };
+      candles.forEach((c, i) => {
+        const x = padL + i * stepX + stepX * 0.5;
+        const isUp = (c.close ?? 0) >= (c.open ?? 0);
+        const color = isUp ? "#22c55e" : "#ef4444";
 
-      ctx.strokeStyle = "rgba(148,163,184,0.12)";
-      ctx.lineWidth = 1;
-      for (let g = 0; g <= 5; g++) {
-        const y = pad.top + (plotH / 5) * g;
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(w - pad.right, y);
-        ctx.stroke();
-
-        const lbl = maxV - ((maxV - minV) / 5) * g;
-        ctx.fillStyle = "#94a3b8";
-        ctx.font = "11px sans-serif";
-        ctx.fillText(lbl.toFixed(2), w - pad.right + 6, y + 4);
-      }
-
-      if (activePlanInfo && Number.isFinite(activePlanInfo.zoneLow) && Number.isFinite(activePlanInfo.zoneHigh)) {
-        const yTop = Math.min(toY(activePlanInfo.zoneLow), toY(activePlanInfo.zoneHigh));
-        const yBot = Math.max(toY(activePlanInfo.zoneLow), toY(activePlanInfo.zoneHigh));
-        ctx.fillStyle = "rgba(22, 199, 132, 0.11)";
-        ctx.fillRect(pad.left, yTop, plotW, Math.max(2, yBot - yTop));
-      }
-
-      if (activePlanInfo && Number.isFinite(activePlanInfo.stopPrice)) {
-        const yStop = toY(activePlanInfo.stopPrice);
-        ctx.save();
-        ctx.strokeStyle = "rgba(234, 57, 67, 0.65)";
-        ctx.lineWidth = 1.1;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(pad.left, yStop);
-        ctx.lineTo(w - pad.right, yStop);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      for (let i = 0; i < candles.length - 1; i++) {
-        const a1 = Number(candles[i].ema576), b1 = Number(candles[i].ema676);
-        const a2 = Number(candles[i + 1].ema576), b2 = Number(candles[i + 1].ema676);
-        if (![a1, b1, a2, b2].every(Number.isFinite)) continue;
-        const bull = ((a1 + a2) / 2) >= ((b1 + b2) / 2);
-        ctx.fillStyle = bull ? "rgba(22, 199, 132, 0.14)" : "rgba(234, 57, 67, 0.15)";
-        ctx.beginPath();
-        ctx.moveTo(toX(i), toY(a1));
-        ctx.lineTo(toX(i + 1), toY(a2));
-        ctx.lineTo(toX(i + 1), toY(b2));
-        ctx.lineTo(toX(i), toY(b1));
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      function drawArr(arr, color, width = 1.5, dash = []) {
-        ctx.save();
         ctx.strokeStyle = color;
-        ctx.lineWidth = width;
-        ctx.setLineDash(dash);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, yOf(c.high));
+        ctx.lineTo(x, yOf(c.low));
+        ctx.stroke();
+
+        const top = yOf(Math.max(c.open, c.close));
+        const bot = yOf(Math.min(c.open, c.close));
+        const bodyH = Math.max(bot - top, 2);
+        const bodyW = Math.max(stepX * 0.58, 2);
+        ctx.fillStyle = color;
+        ctx.fillRect(x - bodyW * 0.5, top, bodyW, bodyH);
+      });
+
+      const drawLine = (key, stroke) => {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         let started = false;
-        arr.forEach((v, i) => {
-          if (!Number.isFinite(v)) return;
-          const x = toX(i), y = toY(v);
+        candles.forEach((c, i) => {
+          const v = c[key];
+          if (typeof v !== "number" || !Number.isFinite(v)) return;
+          const x = padL + i * stepX + stepX * 0.5;
+          const y = yOf(v);
           if (!started) { ctx.moveTo(x, y); started = true; }
           else ctx.lineTo(x, y);
         });
         ctx.stroke();
-        ctx.restore();
-      }
+      };
 
-      function drawKey(key, color, width = 1.6, dash = []) {
-        drawArr(candles.map(c => Number(c[key])), color, width, dash);
-      }
+      drawLine("ema20", "#38bdf8");
+      drawLine("ema60", "#f59e0b");
+    }
 
-      drawKey("boll_upper", "rgba(56, 189, 248, 0.45)", 1.1, [3, 3]);
-      drawKey("boll_lower", "rgba(56, 189, 248, 0.45)", 1.1, [3, 3]);
-      drawArr(ema10Arr, "rgba(192, 132, 252, 0.85)", 1.25);
-      drawArr(ema20Arr, "rgba(56, 189, 248, 0.9)", 1.35);
-      drawKey("ema576", "rgba(22, 199, 132, 0.7)", 1.3);
-      drawKey("ema676", "rgba(234, 57, 67, 0.7)", 1.3);
-
-      ctx.save();
-      ctx.shadowColor = "#4ade80";
-      ctx.shadowBlur = 9;
-      drawKey("ema60", "#4ade80", 2.4);
-      ctx.restore();
-
-      const bodyW = Math.max(2.5, Math.min(10, stepX * 0.56));
-      candles.forEach((c, i) => {
-        const o = Number(c.open), hi = Number(c.high), lo = Number(c.low), cl = Number(c.close);
-        if (![o, hi, lo, cl].every(Number.isFinite)) return;
-        const isUp = cl >= o;
-        const col = isUp ? "#16c784" : "#ea3943";
-        const x = toX(i);
-
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(x, toY(hi));
-        ctx.lineTo(x, toY(lo));
-        ctx.stroke();
-
-        const topY = toY(Math.max(o, cl));
-        const botY = toY(Math.min(o, cl));
-        ctx.fillStyle = col;
-        ctx.fillRect(x - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
-      });
-
-      const pivots = [];
-      for (let i = 2; i < candles.length - 2; i++) {
-        const lPrev2 = Number(candles[i - 2].low), lPrev1 = Number(candles[i - 1].low);
-        const lCur = Number(candles[i].low);
-        const lNext1 = Number(candles[i + 1].low), lNext2 = Number(candles[i + 2].low);
-        if ([lPrev2, lPrev1, lCur, lNext1, lNext2].every(Number.isFinite)) {
-          if (lCur <= lPrev1 && lCur <= lPrev2 && lCur <= lNext1 && lCur <= lNext2) {
-            pivots.push({ idx: i, low: lCur });
-          }
-        }
-      }
-
-      pivots.forEach((p, idx) => {
-        const labelNum = idx + 2;
-        const x = toX(p.idx);
-        const y = toY(p.low) + 14;
-        ctx.save();
-        ctx.fillStyle = "#38bdf8";
-        ctx.font = "bold 11px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`S${labelNum}`, x, Math.min(h - pad.bottom - 2, y));
-        ctx.restore();
-      });
-
-      ctx.fillStyle = "#94a3b8";
-      ctx.font = "10px sans-serif";
-      const labelStep = Math.max(1, Math.floor(candles.length / 6));
-      for (let i = 0; i < candles.length; i += labelStep) {
-        if (candles[i].date) {
-          ctx.fillText(String(candles[i].date).slice(5), toX(i) - 12, h - 8);
-        }
-      }
-
-      if (hoverIdx != null && hoverIdx >= 0 && hoverIdx < candles.length) {
-        const hx = toX(hoverIdx);
-        const hCandle = candles[hoverIdx];
-        const hPrice = Number.isFinite(Number(hCandle.close)) ? Number(hCandle.close) : Number(hCandle.high);
-        const hy = Number.isFinite(hPrice) ? toY(hPrice) : pad.top;
-
-        ctx.save();
-        ctx.strokeStyle = "rgba(241, 245, 249, 0.35)";
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 3]);
-
-        ctx.beginPath();
-        ctx.moveTo(hx, pad.top);
-        ctx.lineTo(hx, h - pad.bottom);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(pad.left, hy);
-        ctx.lineTo(w - pad.right, hy);
-        ctx.stroke();
-        ctx.restore();
+    async function loadSignals() {
+      try {
+        const res = await fetch(`data/signals.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        allSignals = Array.isArray(data.signals) ? data.signals : [];
+        document.getElementById("metaInfo").textContent =
+          `更新時間：${data.updated_at || "-"} | 掃描 ${data.total_scanned ?? "-"} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔`;
+        initSectorFilter(allSignals);
+        initStageFilter(allSignals);
+        renderList();
+      } catch (err) {
+        document.getElementById("metaInfo").textContent = `讀取 signals.json 失敗（${err.message}）—— 請先用本地伺服器或 GitHub Pages 開啟`;
       }
     }
 
-    (function bindChartHover() {
-      const canvas = document.getElementById("tvCanvas");
-      canvas.addEventListener("mousemove", e => {
-        if (!activeStockItem || !chartRenderCtx) return;
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const cx = (e.clientX - rect.left) * scaleX;
-        const { candles, pad, plotW, stepX } = chartRenderCtx;
-        if (!candles.length || cx < pad.left || cx > pad.left + plotW) return;
-        const idx = Math.max(0, Math.min(candles.length - 1, Math.floor((cx - pad.left) / stepX)));
-        drawTVChart(activeStockItem, idx);
-        updateDashPanelForCandle(activeStockItem, candles[idx], true);
-      });
-      canvas.addEventListener("mouseleave", () => {
-        if (!activeStockItem) return;
-        const candles = Array.isArray(activeStockItem.candles) ? activeStockItem.candles : [];
-        const last = candles.length ? candles[candles.length - 1] : null;
-        drawTVChart(activeStockItem, null);
-        updateDashPanelForCandle(activeStockItem, last, false);
-      });
-    })();
+    document.getElementById("sectorFilter").addEventListener("change", renderList);
+    document.getElementById("stageFilter").addEventListener("change", renderList);
+    document.getElementById("searchInput").addEventListener("input", renderList);
+    document.getElementById("reloadBtn").addEventListener("click", loadSignals);
 
-    loadSignals(false);
+    loadSignals();
   </script>
 </body>
 </html>
