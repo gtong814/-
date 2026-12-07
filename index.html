@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通多均線結構看板（33 板塊 + VCP + 準備爆升）</title>
+  <title>港股通多均線結構看板（精準 VCP + 準備爆升 + RS 評分）</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -53,9 +53,22 @@
     button:hover {
       background: #28425e;
     }
+    .chk-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: #cbd5e1;
+      padding: 5px 8px;
+      border: 1px solid #2b3c4f;
+      border-radius: 6px;
+      background: #162230;
+      cursor: pointer;
+      user-select: none;
+    }
     .main-grid {
       display: grid;
-      grid-template-columns: 360px 1fr;
+      grid-template-columns: 375px 1fr;
       height: calc(100vh - 64px);
     }
     .sidebar {
@@ -90,10 +103,23 @@
     .card-sub {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
       align-items: center;
       margin-top: 6px;
       font-size: 11px;
+    }
+    .tag-score {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      background: #172554;
+      color: #60a5fa;
+      border: 1px solid #1d4ed8;
+    }
+    .tag-score.high {
+      background: #14532d;
+      color: #4ade80;
+      border-color: #15803d;
     }
     .tag-sector {
       padding: 2px 6px;
@@ -163,7 +189,7 @@
       background: #121c28;
       padding: 12px;
       font-size: 13px;
-      line-height: 1.7;
+      line-height: 1.75;
     }
     @media (max-width: 900px) {
       .main-grid {
@@ -179,7 +205,7 @@
 <body>
   <div class="topbar">
     <div class="title-wrap">
-      <h1>港股通多均線結構看板</h1>
+      <h1>港股通多均線結構看板（Sniper 精準版）</h1>
       <div class="meta-info" id="metaInfo">載入中...</div>
     </div>
     <div class="toolbar">
@@ -191,11 +217,15 @@
         <option value="">全部階段</option>
       </select>
       <select id="patternFilter" aria-label="形態篩選">
-        <option value="">全部形態 (準備爆升 / VCP)</option>
+        <option value="">全部形態</option>
         <option value="READY">準備爆升</option>
-        <option value="VCP">VCP 收縮</option>
+        <option value="VCP">三段式 VCP</option>
         <option value="BOTH">VCP + 準備爆升</option>
       </select>
+      <label class="chk-wrap" title="只顯示 20 日日均成交額 >= 2,000 萬港元">
+        <input id="liquidOnlyChk" type="checkbox" checked />
+        <span>日均成交 ≥ 2000萬</span>
+      </label>
       <button id="reloadBtn" type="button">重新讀取 signals.json</button>
     </div>
   </div>
@@ -218,10 +248,11 @@
       <div class="panel-box" id="infoPanel">
         <div><strong>板塊：</strong><span id="panelSector">-</span></div>
         <div><strong>日期：</strong><span id="panelDate">-</span> <strong>收市：</strong><span id="panelClose">-</span> <strong>EMA60：</strong><span id="panelLifeline">-</span></div>
-        <div><strong>形態訊號：</strong><span id="panelPattern">-</span></div>
+        <div><strong>Sniper 評分與 RS：</strong><span id="panelScoreRs">-</span></div>
+        <div><strong>三段式 VCP（T1 → T2 → T3）：</strong><span id="panelVcpTiers">-</span></div>
         <div><strong>支撐位（S1 / S2 / S3）：</strong><span id="panelSupports">-</span></div>
         <div><strong>長線帶（EMA576/676）：</strong><span id="panelLongBand">-</span></div>
-        <div><strong>資金流：</strong><span id="panelFlow">-</span></div>
+        <div><strong>資金流與成交額：</strong><span id="panelFlow">-</span></div>
       </div>
     </section>
   </div>
@@ -270,25 +301,44 @@
       return Boolean(item && item.is_vcp);
     }
 
+    function getScore(item) {
+      return Number(item?.sniper_score ?? 0);
+    }
+
+    function buildScoreBadgeHtml(item) {
+      const sc = getScore(item);
+      const cls = sc >= 75 ? "tag-score high" : "tag-score";
+      return `<span class="${cls}">${sc}分</span>`;
+    }
+
     function buildPatternBadgesHtml(item) {
       const badges = [];
-      if (isReadyBreakout(item)) {
-        badges.push(`<span class="tag-ready">準備爆升</span>`);
-      }
-      if (isVcpSetup(item)) {
-        badges.push(`<span class="tag-vcp">VCP</span>`);
-      }
+      if (isReadyBreakout(item)) badges.push(`<span class="tag-ready">準備爆升</span>`);
+      if (isVcpSetup(item)) badges.push(`<span class="tag-vcp">VCP</span>`);
       return badges.join("");
     }
 
-    function formatPatternDetail(item) {
-      const parts = [];
-      if (isReadyBreakout(item)) parts.push("準備爆升");
-      if (isVcpSetup(item)) parts.push("VCP 波動收縮");
-      const vi = item && item.vcp_info ? item.vcp_info : {};
-      if (vi.vcp_range_pct != null) parts.push(`近5日波幅 ${vi.vcp_range_pct}%`);
-      if (vi.dist_pivot_pct != null) parts.push(`距15日高點 ${vi.dist_pivot_pct}%`);
-      return parts.length ? parts.join(" · ") : "一般均線結構";
+    function formatTurnoverHKD(val) {
+      if (typeof val !== "number" || !Number.isFinite(val)) return "-";
+      if (val >= 1e8) return `${(val / 1e8).toFixed(2)}億`;
+      if (val >= 1e4) return `${Math.round(val / 1e4)}萬`;
+      return `${Math.round(val)}`;
+    }
+
+    function formatScoreAndRs(item) {
+      const sc = getScore(item);
+      const vi = item?.vcp_info || {};
+      const rs20 = vi.rs_20d != null ? `${vi.rs_20d > 0 ? "+" : ""}${vi.rs_20d}%` : "-";
+      const rs60 = vi.rs_60d != null ? `${vi.rs_60d > 0 ? "+" : ""}${vi.rs_60d}%` : "-";
+      const tpl = vi.trend_template_ok ? "多頭趨勢模板成立" : "趨勢整理中";
+      return `${sc} / 100 分 · 相對恒指 RS20: ${rs20} / RS60: ${rs60} · ${tpl}`;
+    }
+
+    function formatVcpTiers(item) {
+      const vi = item?.vcp_info || {};
+      if (vi.t1_pct == null) return "-";
+      const piv = vi.dist_pivot_pct != null ? ` · 距25日樞紐高點 ${vi.dist_pivot_pct}%` : "";
+      return `T1: ${vi.t1_pct}% → T2: ${vi.t2_pct}% → T3: ${vi.t3_pct}%${piv}`;
     }
 
     function formatSupportsText(item) {
@@ -351,7 +401,7 @@
       const bothCnt = signals.filter((x) => isReadyBreakout(x) && isVcpSetup(x)).length;
       sel.options[0].textContent = `全部形態`;
       sel.options[1].textContent = `準備爆升 (${readyCnt})`;
-      sel.options[2].textContent = `VCP 收縮 (${vcpCnt})`;
+      sel.options[2].textContent = `三段式 VCP (${vcpCnt})`;
       sel.options[3].textContent = `VCP + 準備爆升 (${bothCnt})`;
     }
 
@@ -366,19 +416,24 @@
       return getSectorLabel(item) === selected;
     }
 
-    function formatFlowText(item) {
+    function formatFlowText(item, full = false) {
       const flow = item && item.flow ? item.flow : {};
       const ratioTxt = flow.vol_ratio != null ? `量比 ${flow.vol_ratio}x` : "量比 -";
       const tagTxt = flow.flow_tag || "量能平穩/觀望";
-      return `${ratioTxt} · ${tagTxt}`;
+      if (!full) return `${ratioTxt} · ${tagTxt}`;
+      const dryTxt = flow.vol_dry_ratio != null ? ` · 3日/50日縮量比 ${flow.vol_dry_ratio}x` : "";
+      const toTxt = flow.avg_turnover_20d != null ? ` · 20日均成交 ${formatTurnoverHKD(flow.avg_turnover_20d)}` : "";
+      return `${ratioTxt}${dryTxt} · ${tagTxt}${toTxt}`;
     }
 
     function getFilteredSignals() {
       const q = (document.getElementById("searchInput")?.value || "").trim().toUpperCase();
       const stageVal = document.getElementById("stageFilter")?.value || "";
       const patternVal = document.getElementById("patternFilter")?.value || "";
+      const liquidOnly = Boolean(document.getElementById("liquidOnlyChk")?.checked);
 
-      return allSignals.filter((item) => {
+      const list = allSignals.filter((item) => {
+        if (liquidOnly && item.liquid_ok === false) return false;
         if (!matchSectorFilter(item)) return false;
         if (stageVal && item.stage !== stageVal) return false;
         if (patternVal === "READY" && !isReadyBreakout(item)) return false;
@@ -391,6 +446,10 @@
         }
         return true;
       });
+
+      // 由高分至低分排序
+      list.sort((a, b) => getScore(b) - getScore(a));
+      return list;
     }
 
     function renderList() {
@@ -399,7 +458,7 @@
       listEl.innerHTML = "";
 
       if (!filtered.length) {
-        listEl.innerHTML = `<div style="padding:14px;color:#9fb0c3;font-size:13px;">沒有符合條件嘅股票</div>`;
+        listEl.innerHTML = `<div style="padding:14px;color:#9fb0c3;font-size:13px;">沒有符合條件嘅股票（可嘗試取消勾選「日均成交 ≥ 2000萬」檢視全部）</div>`;
         return;
       }
 
@@ -413,6 +472,7 @@
         const chgSign = chg > 0 ? "+" : "";
         const activeClass = item.symbol === selectedSymbol ? "card active" : "card";
         const codeTag = getStageCodeLabel(item);
+        const scoreBadge = buildScoreBadgeHtml(item);
         const patternBadges = buildPatternBadgesHtml(item);
 
         const div = document.createElement("div");
@@ -423,10 +483,11 @@
             <span class="${chgClass}">${item.close ?? "-"} (${chgSign}${chg}%)</span>
           </div>
           <div class="card-sub">
+            ${scoreBadge}
             <span class="tag-code">${escapeHtml(codeTag)}</span>
             ${patternBadges}
             <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
-            <span class="tag-flow">${escapeHtml(formatFlowText(item))}</span>
+            <span class="tag-flow">${escapeHtml(formatFlowText(item, false))}</span>
           </div>
         `;
         div.addEventListener("click", () => {
@@ -443,10 +504,12 @@
 
     function renderDetail(item) {
       const codeTag = getStageCodeLabel(item);
+      const scoreBadge = buildScoreBadgeHtml(item);
       const patternBadges = buildPatternBadgesHtml(item);
       document.getElementById("detailTitle").textContent = `${item.symbol} · ${item.name || ""}`;
       document.getElementById("detailHeadline").textContent = item.headline || item.stage || "";
       document.getElementById("detailBadges").innerHTML = `
+        ${scoreBadge}
         <span class="tag-code">${escapeHtml(codeTag)}</span>
         ${patternBadges}
         <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
@@ -458,10 +521,11 @@
       document.getElementById("panelDate").textContent = ps.time || "-";
       document.getElementById("panelClose").textContent = ps.close ?? item.close ?? "-";
       document.getElementById("panelLifeline").textContent = ps.lifeline ?? item.ema60_1m ?? "-";
-      document.getElementById("panelPattern").textContent = formatPatternDetail(item);
+      document.getElementById("panelScoreRs").textContent = formatScoreAndRs(item);
+      document.getElementById("panelVcpTiers").textContent = formatVcpTiers(item);
       document.getElementById("panelSupports").textContent = formatSupportsText(item);
       document.getElementById("panelLongBand").textContent = ps.long_band || "-";
-      document.getElementById("panelFlow").textContent = formatFlowText(item);
+      document.getElementById("panelFlow").textContent = formatFlowText(item, true);
 
       drawChart(item.candles || [], item.supports || {}, item);
     }
@@ -602,8 +666,10 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         allSignals = Array.isArray(data.signals) ? data.signals : [];
+        const hsi = data.hsi_benchmark || {};
+        const hsiTxt = hsi.ret20 != null ? ` | 恒指20日 ${hsi.ret20 > 0 ? "+" : ""}${hsi.ret20}%` : "";
         document.getElementById("metaInfo").textContent =
-          `更新時間：${data.updated_at || "-"} | 掃描 ${data.total_scanned ?? "-"} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔`;
+          `更新時間：${data.updated_at || "-"} | 掃描 ${data.total_scanned ?? "-"} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔${hsiTxt}`;
         initSectorFilter(allSignals);
         initStageFilter(allSignals);
         updatePatternFilterCounts(allSignals);
@@ -616,6 +682,7 @@
     document.getElementById("sectorFilter").addEventListener("change", renderList);
     document.getElementById("stageFilter").addEventListener("change", renderList);
     document.getElementById("patternFilter").addEventListener("change", renderList);
+    document.getElementById("liquidOnlyChk").addEventListener("change", renderList);
     document.getElementById("searchInput").addEventListener("input", renderList);
     document.getElementById("reloadBtn").addEventListener("click", loadSignals);
 
