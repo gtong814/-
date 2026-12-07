@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通多均線結構看板（精準 VCP + 準備爆升 + RS 評分）</title>
+  <title>港股通多均線結構看板（精準 VCP + 準備爆升 + RS 評分 + 板塊強弱統計）</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -195,7 +195,7 @@
     }
     canvas {
       width: 100%;
-      height: 360px;
+      height: 340px;
       display: block;
     }
     .panel-box {
@@ -205,6 +205,64 @@
       padding: 12px;
       font-size: 13px;
       line-height: 1.75;
+    }
+    .sector-stat-box {
+      border: 1px solid #223041;
+      border-radius: 8px;
+      background: #121c28;
+      padding: 12px;
+    }
+    .sector-stat-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .sector-stat-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .sector-stat-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+    }
+    .sector-table-wrap {
+      overflow-x: auto;
+      max-height: 230px;
+      overflow-y: auto;
+    }
+    table.sector-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.sector-table th,
+    table.sector-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #1e2d3d;
+      text-align: left;
+      white-space: nowrap;
+    }
+    table.sector-table th {
+      position: sticky;
+      top: 0;
+      background: #182534;
+      color: #9fb0c3;
+      z-index: 1;
+    }
+    table.sector-table tr.sec-row {
+      cursor: pointer;
+    }
+    table.sector-table tr.sec-row:hover {
+      background: #1a293a;
+    }
+    table.sector-table tr.sec-row.active-sec {
+      background: #17324d;
+      outline: 1px solid #38bdf8;
     }
     @media (max-width: 900px) {
       .main-grid {
@@ -261,7 +319,7 @@
       </div>
 
       <div class="chart-box">
-        <canvas id="priceCanvas" width="960" height="360"></canvas>
+        <canvas id="priceCanvas" width="960" height="340"></canvas>
       </div>
 
       <div class="panel-box" id="infoPanel">
@@ -272,6 +330,37 @@
         <div><strong>支撐位（S1 / S2 / S3）：</strong><span id="panelSupports">-</span></div>
         <div><strong>長線帶（EMA576/676）：</strong><span id="panelLongBand">-</span></div>
         <div><strong>資金流與成交額：</strong><span id="panelFlow">-</span></div>
+      </div>
+
+      <div class="sector-stat-box">
+        <div class="sector-stat-head">
+          <div class="sector-stat-title">板塊強弱統計（點擊板塊可聯動篩選）</div>
+          <div class="sector-stat-actions">
+            <select id="sectorSortSel" aria-label="板塊排序">
+              <option value="SETUP">按 準備爆升/VCP 數</option>
+              <option value="HIGH70">按 ≥70分 數</option>
+              <option value="AVG_SCORE">按 平均 Sniper 分</option>
+              <option value="RS20">按 平均 RS20</option>
+            </select>
+            <button id="toggleSectorStatBtn" type="button">收合統計</button>
+          </div>
+        </div>
+        <div class="sector-table-wrap" id="sectorStatBody">
+          <table class="sector-table">
+            <thead>
+              <tr>
+                <th>板塊</th>
+                <th>檔數</th>
+                <th>≥70分</th>
+                <th>準備爆升</th>
+                <th>VCP</th>
+                <th>平均分</th>
+                <th>平均 RS20</th>
+              </tr>
+            </thead>
+            <tbody id="sectorStatTbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </div>
@@ -486,6 +575,87 @@
       return `${ratioTxt}${dryTxt} · ${tagTxt}${toTxt}`;
     }
 
+    function renderSectorStats() {
+      const tbody = document.getElementById("sectorStatTbody");
+      if (!tbody) return;
+
+      const liquidOnly = Boolean(document.getElementById("liquidOnlyChk")?.checked);
+      const basePool = liquidOnly ? allSignals.filter((x) => x.liquid_ok !== false) : allSignals;
+
+      const map = new Map();
+      for (const item of basePool) {
+        const sec = getSectorLabel(item);
+        if (!map.has(sec)) {
+          map.set(sec, {
+            sector: sec,
+            total: 0,
+            high70: 0,
+            ready: 0,
+            vcp: 0,
+            scoreSum: 0,
+            rs20Sum: 0,
+            rs20Cnt: 0,
+          });
+        }
+        const st = map.get(sec);
+        const sc = getScore(item);
+        const isR = isReadyBreakout(item);
+        const isV = isVcpSetup(item);
+        const rs20 = item?.vcp_info?.rs_20d;
+
+        st.total += 1;
+        if (sc >= 70) st.high70 += 1;
+        if (isR) st.ready += 1;
+        if (isV) st.vcp += 1;
+        st.scoreSum += sc;
+        if (typeof rs20 === "number" && Number.isFinite(rs20)) {
+          st.rs20Sum += rs20;
+          st.rs20Cnt += 1;
+        }
+      }
+
+      const rows = [...map.values()].map((st) => ({
+        ...st,
+        setupTotal: st.ready + st.vcp,
+        avgScore: st.total > 0 ? +(st.scoreSum / st.total).toFixed(1) : 0,
+        avgRs20: st.rs20Cnt > 0 ? +(st.rs20Sum / st.rs20Cnt).toFixed(2) : null,
+      }));
+
+      const sortBy = document.getElementById("sectorSortSel")?.value || "SETUP";
+      rows.sort((a, b) => {
+        if (sortBy === "HIGH70") return (b.high70 - a.high70) || (b.avgScore - a.avgScore) || (b.total - a.total);
+        if (sortBy === "AVG_SCORE") return (b.avgScore - a.avgScore) || (b.setupTotal - a.setupTotal) || (b.total - a.total);
+        if (sortBy === "RS20") return ((b.avgRs20 ?? -999) - (a.avgRs20 ?? -999)) || (b.avgScore - a.avgScore);
+        return (b.setupTotal - a.setupTotal) || (b.high70 - a.high70) || (b.avgScore - a.avgScore) || (b.total - a.total);
+      });
+
+      const activeSec = getSelectedSector();
+      tbody.innerHTML = "";
+      for (const r of rows) {
+        const tr = document.createElement("tr");
+        tr.className = r.sector === activeSec ? "sec-row active-sec" : "sec-row";
+        const rsTxt = r.avgRs20 != null ? `${r.avgRs20 > 0 ? "+" : ""}${r.avgRs20}%` : "-";
+        const rsCls = r.avgRs20 > 0 ? "up" : r.avgRs20 < 0 ? "down" : "flat";
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(r.sector)}</strong></td>
+          <td>${r.total}</td>
+          <td class="${r.high70 > 0 ? "up" : "flat"}">${r.high70}</td>
+          <td class="${r.ready > 0 ? "up" : "flat"}">${r.ready}</td>
+          <td>${r.vcp}</td>
+          <td>${r.avgScore}</td>
+          <td class="${rsCls}">${rsTxt}</td>
+        `;
+        tr.addEventListener("click", () => {
+          const secSel = document.getElementById("sectorFilter");
+          if (secSel) {
+            secSel.value = secSel.value === r.sector ? "" : r.sector;
+            renderList();
+          }
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
     function getFilteredSignals() {
       const q = (document.getElementById("searchInput")?.value || "").trim().toUpperCase();
       const stageVal = document.getElementById("stageFilter")?.value || "";
@@ -514,6 +684,7 @@
     }
 
     function renderList() {
+      renderSectorStats();
       const listEl = document.getElementById("stockList");
       const filtered = getFilteredSignals();
       listEl.innerHTML = "";
@@ -698,7 +869,6 @@
       drawLine("ema20", "#38bdf8");
       drawLine("ema60", "#f59e0b");
 
-      // 在最後一根 K 線下方以三角形顯示 S2、圓點顯示 S3
       const code = getStageCodeLabel(item);
       const lastIdx = candles.length - 1;
       const lastC = candles[lastIdx];
@@ -753,6 +923,15 @@
     document.getElementById("liquidOnlyChk").addEventListener("change", renderList);
     document.getElementById("searchInput").addEventListener("input", renderList);
     document.getElementById("reloadBtn").addEventListener("click", loadSignals);
+    document.getElementById("sectorSortSel").addEventListener("change", renderSectorStats);
+    document.getElementById("toggleSectorStatBtn").addEventListener("click", () => {
+      const body = document.getElementById("sectorStatBody");
+      const btn = document.getElementById("toggleSectorStatBtn");
+      if (!body || !btn) return;
+      const hidden = body.style.display === "none";
+      body.style.display = hidden ? "" : "none";
+      btn.textContent = hidden ? "收合統計" : "展開統計";
+    });
 
     loadSignals();
   </script>
