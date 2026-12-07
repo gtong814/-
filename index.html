@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通多均線結構看板（33 板塊 + 資金流）</title>
+  <title>港股通多均線結構看板（33 板塊 + VCP + 準備爆升）</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -114,6 +114,22 @@
       background: #1b382c;
       color: #4ade80;
     }
+    .tag-ready {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      background: #3f2213;
+      color: #fb923c;
+      border: 1px solid #9a3412;
+    }
+    .tag-vcp {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      background: #2c1d45;
+      color: #c084fc;
+      border: 1px solid #6b21a8;
+    }
     .detail-pane {
       padding: 16px;
       overflow-y: auto;
@@ -174,6 +190,12 @@
       <select id="stageFilter" aria-label="階段篩選">
         <option value="">全部階段</option>
       </select>
+      <select id="patternFilter" aria-label="形態篩選">
+        <option value="">全部形態 (準備爆升 / VCP)</option>
+        <option value="READY">準備爆升</option>
+        <option value="VCP">VCP 收縮</option>
+        <option value="BOTH">VCP + 準備爆升</option>
+      </select>
       <button id="reloadBtn" type="button">重新讀取 signals.json</button>
     </div>
   </div>
@@ -196,6 +218,7 @@
       <div class="panel-box" id="infoPanel">
         <div><strong>板塊：</strong><span id="panelSector">-</span></div>
         <div><strong>日期：</strong><span id="panelDate">-</span> <strong>收市：</strong><span id="panelClose">-</span> <strong>EMA60：</strong><span id="panelLifeline">-</span></div>
+        <div><strong>形態訊號：</strong><span id="panelPattern">-</span></div>
         <div><strong>支撐位（S1 / S2 / S3）：</strong><span id="panelSupports">-</span></div>
         <div><strong>長線帶（EMA576/676）：</strong><span id="panelLongBand">-</span></div>
         <div><strong>資金流：</strong><span id="panelFlow">-</span></div>
@@ -237,6 +260,35 @@
       if (st.includes("階段三")) return "S3";
       if (st.includes("階段一")) return "S1";
       return "OBS";
+    }
+
+    function isReadyBreakout(item) {
+      return Boolean(item && (item.is_ready_breakout || item.setup === "準備爆升"));
+    }
+
+    function isVcpSetup(item) {
+      return Boolean(item && item.is_vcp);
+    }
+
+    function buildPatternBadgesHtml(item) {
+      const badges = [];
+      if (isReadyBreakout(item)) {
+        badges.push(`<span class="tag-ready">準備爆升</span>`);
+      }
+      if (isVcpSetup(item)) {
+        badges.push(`<span class="tag-vcp">VCP</span>`);
+      }
+      return badges.join("");
+    }
+
+    function formatPatternDetail(item) {
+      const parts = [];
+      if (isReadyBreakout(item)) parts.push("準備爆升");
+      if (isVcpSetup(item)) parts.push("VCP 波動收縮");
+      const vi = item && item.vcp_info ? item.vcp_info : {};
+      if (vi.vcp_range_pct != null) parts.push(`近5日波幅 ${vi.vcp_range_pct}%`);
+      if (vi.dist_pivot_pct != null) parts.push(`距15日高點 ${vi.dist_pivot_pct}%`);
+      return parts.length ? parts.join(" · ") : "一般均線結構";
     }
 
     function formatSupportsText(item) {
@@ -291,6 +343,18 @@
       }
     }
 
+    function updatePatternFilterCounts(signals = []) {
+      const sel = document.getElementById("patternFilter");
+      if (!sel) return;
+      const readyCnt = signals.filter(isReadyBreakout).length;
+      const vcpCnt = signals.filter(isVcpSetup).length;
+      const bothCnt = signals.filter((x) => isReadyBreakout(x) && isVcpSetup(x)).length;
+      sel.options[0].textContent = `全部形態`;
+      sel.options[1].textContent = `準備爆升 (${readyCnt})`;
+      sel.options[2].textContent = `VCP 收縮 (${vcpCnt})`;
+      sel.options[3].textContent = `VCP + 準備爆升 (${bothCnt})`;
+    }
+
     function getSelectedSector() {
       const sel = document.getElementById("sectorFilter");
       return sel ? sel.value : "";
@@ -312,11 +376,17 @@
     function getFilteredSignals() {
       const q = (document.getElementById("searchInput")?.value || "").trim().toUpperCase();
       const stageVal = document.getElementById("stageFilter")?.value || "";
+      const patternVal = document.getElementById("patternFilter")?.value || "";
+
       return allSignals.filter((item) => {
         if (!matchSectorFilter(item)) return false;
         if (stageVal && item.stage !== stageVal) return false;
+        if (patternVal === "READY" && !isReadyBreakout(item)) return false;
+        if (patternVal === "VCP" && !isVcpSetup(item)) return false;
+        if (patternVal === "BOTH" && !(isReadyBreakout(item) && isVcpSetup(item))) return false;
         if (q) {
-          const hay = `${item.symbol || ""} ${item.name || ""} ${getSectorLabel(item)} ${getStageCodeLabel(item)}`.toUpperCase();
+          const extraTags = `${isReadyBreakout(item) ? "準備爆升" : ""} ${isVcpSetup(item) ? "VCP" : ""}`;
+          const hay = `${item.symbol || ""} ${item.name || ""} ${getSectorLabel(item)} ${getStageCodeLabel(item)} ${extraTags}`.toUpperCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -343,6 +413,7 @@
         const chgSign = chg > 0 ? "+" : "";
         const activeClass = item.symbol === selectedSymbol ? "card active" : "card";
         const codeTag = getStageCodeLabel(item);
+        const patternBadges = buildPatternBadgesHtml(item);
 
         const div = document.createElement("div");
         div.className = activeClass;
@@ -353,6 +424,7 @@
           </div>
           <div class="card-sub">
             <span class="tag-code">${escapeHtml(codeTag)}</span>
+            ${patternBadges}
             <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
             <span class="tag-flow">${escapeHtml(formatFlowText(item))}</span>
           </div>
@@ -371,10 +443,12 @@
 
     function renderDetail(item) {
       const codeTag = getStageCodeLabel(item);
+      const patternBadges = buildPatternBadgesHtml(item);
       document.getElementById("detailTitle").textContent = `${item.symbol} · ${item.name || ""}`;
       document.getElementById("detailHeadline").textContent = item.headline || item.stage || "";
       document.getElementById("detailBadges").innerHTML = `
         <span class="tag-code">${escapeHtml(codeTag)}</span>
+        ${patternBadges}
         <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
         <span class="tag-flow">${escapeHtml(item.stage || "")}</span>
       `;
@@ -384,6 +458,7 @@
       document.getElementById("panelDate").textContent = ps.time || "-";
       document.getElementById("panelClose").textContent = ps.close ?? item.close ?? "-";
       document.getElementById("panelLifeline").textContent = ps.lifeline ?? item.ema60_1m ?? "-";
+      document.getElementById("panelPattern").textContent = formatPatternDetail(item);
       document.getElementById("panelSupports").textContent = formatSupportsText(item);
       document.getElementById("panelLongBand").textContent = ps.long_band || "-";
       document.getElementById("panelFlow").textContent = formatFlowText(item);
@@ -498,7 +573,7 @@
       drawLine("ema20", "#38bdf8");
       drawLine("ema60", "#f59e0b");
 
-      // 依 TradingView 風格：在最後一根 K 線下方以三角形顯示 S2、圓點顯示 S3
+      // 在最後一根 K 線下方以三角形顯示 S2、圓點顯示 S3
       const code = getStageCodeLabel(item);
       const lastIdx = candles.length - 1;
       const lastC = candles[lastIdx];
@@ -531,6 +606,7 @@
           `更新時間：${data.updated_at || "-"} | 掃描 ${data.total_scanned ?? "-"} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔`;
         initSectorFilter(allSignals);
         initStageFilter(allSignals);
+        updatePatternFilterCounts(allSignals);
         renderList();
       } catch (err) {
         document.getElementById("metaInfo").textContent = `讀取 signals.json 失敗（${err.message}）—— 請先用本地伺服器或 GitHub Pages 開啟`;
@@ -539,6 +615,7 @@
 
     document.getElementById("sectorFilter").addEventListener("change", renderList);
     document.getElementById("stageFilter").addEventListener("change", renderList);
+    document.getElementById("patternFilter").addEventListener("change", renderList);
     document.getElementById("searchInput").addEventListener("input", renderList);
     document.getElementById("reloadBtn").addEventListener("click", loadSignals);
 
