@@ -107,6 +107,13 @@
       background: #222c38;
       color: #cbd5e1;
     }
+    .tag-code {
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      background: #1b382c;
+      color: #4ade80;
+    }
     .detail-pane {
       padding: 16px;
       overflow-y: auto;
@@ -189,6 +196,7 @@
       <div class="panel-box" id="infoPanel">
         <div><strong>板塊：</strong><span id="panelSector">-</span></div>
         <div><strong>日期：</strong><span id="panelDate">-</span> <strong>收市：</strong><span id="panelClose">-</span> <strong>EMA60：</strong><span id="panelLifeline">-</span></div>
+        <div><strong>支撐位（S1 / S2 / S3）：</strong><span id="panelSupports">-</span></div>
         <div><strong>長線帶（EMA576/676）：</strong><span id="panelLongBand">-</span></div>
         <div><strong>資金流：</strong><span id="panelFlow">-</span></div>
       </div>
@@ -219,6 +227,23 @@
 
     function getSectorLabel(item) {
       return item && item.sector ? item.sector : "其他";
+    }
+
+    function getStageCodeLabel(item) {
+      if (!item) return "";
+      if (item.stage_code) return item.stage_code;
+      const st = String(item.stage || "");
+      if (st.includes("階段二")) return "S2";
+      if (st.includes("階段三")) return "S3";
+      if (st.includes("階段一")) return "S1";
+      return "OBS";
+    }
+
+    function formatSupportsText(item) {
+      const sup = item && item.supports ? item.supports : {};
+      const vals = [sup.s1, sup.s2, sup.s3].filter((v) => typeof v === "number" && Number.isFinite(v));
+      if (!vals.length) return "-";
+      return `S1: ${sup.s1 ?? "-"} / S2: ${sup.s2 ?? "-"} / S3: ${sup.s3 ?? "-"}`;
     }
 
     function initSectorFilter(signals = []) {
@@ -291,7 +316,7 @@
         if (!matchSectorFilter(item)) return false;
         if (stageVal && item.stage !== stageVal) return false;
         if (q) {
-          const hay = `${item.symbol || ""} ${item.name || ""} ${getSectorLabel(item)}`.toUpperCase();
+          const hay = `${item.symbol || ""} ${item.name || ""} ${getSectorLabel(item)} ${getStageCodeLabel(item)}`.toUpperCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -317,6 +342,7 @@
         const chgClass = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
         const chgSign = chg > 0 ? "+" : "";
         const activeClass = item.symbol === selectedSymbol ? "card active" : "card";
+        const codeTag = getStageCodeLabel(item);
 
         const div = document.createElement("div");
         div.className = activeClass;
@@ -326,6 +352,7 @@
             <span class="${chgClass}">${item.close ?? "-"} (${chgSign}${chg}%)</span>
           </div>
           <div class="card-sub">
+            <span class="tag-code">${escapeHtml(codeTag)}</span>
             <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
             <span class="tag-flow">${escapeHtml(formatFlowText(item))}</span>
           </div>
@@ -343,9 +370,11 @@
     }
 
     function renderDetail(item) {
+      const codeTag = getStageCodeLabel(item);
       document.getElementById("detailTitle").textContent = `${item.symbol} · ${item.name || ""}`;
       document.getElementById("detailHeadline").textContent = item.headline || item.stage || "";
       document.getElementById("detailBadges").innerHTML = `
+        <span class="tag-code">${escapeHtml(codeTag)}</span>
         <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
         <span class="tag-flow">${escapeHtml(item.stage || "")}</span>
       `;
@@ -355,13 +384,14 @@
       document.getElementById("panelDate").textContent = ps.time || "-";
       document.getElementById("panelClose").textContent = ps.close ?? item.close ?? "-";
       document.getElementById("panelLifeline").textContent = ps.lifeline ?? item.ema60_1m ?? "-";
+      document.getElementById("panelSupports").textContent = formatSupportsText(item);
       document.getElementById("panelLongBand").textContent = ps.long_band || "-";
       document.getElementById("panelFlow").textContent = formatFlowText(item);
 
-      drawChart(item.candles || []);
+      drawChart(item.candles || [], item.supports || {});
     }
 
-    function drawChart(candles) {
+    function drawChart(candles, supports = {}) {
       const canvas = document.getElementById("priceCanvas");
       const ctx = canvas.getContext("2d");
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -373,16 +403,40 @@
         return;
       }
 
+      const supVals = [supports.s1, supports.s2, supports.s3].filter((v) => typeof v === "number" && Number.isFinite(v));
       const prices = candles.flatMap((c) => [c.low, c.high, c.ema20, c.ema60].filter((v) => typeof v === "number" && Number.isFinite(v)));
-      const minP = Math.min(...prices);
-      const maxP = Math.max(...prices);
+      const allVals = [...prices, ...supVals];
+      const minP = Math.min(...allVals);
+      const maxP = Math.max(...allVals);
       const spanP = Math.max(maxP - minP, 1e-6);
 
-      const padL = 16, padR = 64, padT = 16, padB = 24;
+      const padL = 16, padR = 82, padT = 16, padB = 24;
       const plotW = canvas.width - padL - padR;
       const plotH = canvas.height - padT - padB;
       const stepX = plotW / candles.length;
       const yOf = (p) => padT + (1 - (p - minP) / spanP) * plotH;
+
+      const drawSupportLine = (val, label, stroke) => {
+        if (typeof val !== "number" || !Number.isFinite(val)) return;
+        const y = yOf(val);
+        ctx.save();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = stroke;
+        ctx.font = "11px sans-serif";
+        ctx.fillText(`${label} ${val}`, padL + plotW + 6, y + 4);
+        ctx.restore();
+      };
+
+      drawSupportLine(supports.s1, "S1", "#34d399");
+      drawSupportLine(supports.s2, "S2", "#fbbf24");
+      drawSupportLine(supports.s3, "S3", "#f87171");
 
       candles.forEach((c, i) => {
         const x = padL + i * stepX + stepX * 0.5;
