@@ -1,15 +1,16 @@
-name: Daily HK Signals Update
+name: Daily CANSLIM + CCASS Scan
 
 on:
   schedule:
-    - cron: "30 8 * * 1-5"
+    - cron: "30 8 * * 1-5"   # 每日 16:30 HKT (收市後)
+    - cron: "0 1 * * 1-5"    # 每日 09:00 HKT (開市前，如只需收市後更新可刪除此行)
   workflow_dispatch: {}
 
 permissions:
   contents: write
 
 jobs:
-  update-signals:
+  update-dashboard:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -23,20 +24,20 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install requests pandas akshare plotly yfinance
+          pip install yfinance pandas numpy requests beautifulsoup4 lxml pytz
 
-      - name: Run scanner (main.py)
+      - name: Run scanner (scan_master.py)
         run: |
-          python main.py
+          python scan_master.py
 
       - name: Commit and push updated data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          git add -A canslim_master.csv market_status.json ggt_universe.csv 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
-            git commit -m "chore: update gold dashboard"
+            git commit -m "chore: update CANSLIM + CCASS dashboard"
             git push
           fi
