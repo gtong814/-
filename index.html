@@ -1,939 +1,601 @@
-<!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股通多均線結構看板（精準 VCP + 準備爆升 + RS 評分 + 板塊強弱統計）</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
-      background: #0b1118;
-      color: #e6edf3;
-    }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      background: #111a24;
-      border-bottom: 1px solid #223041;
-    }
-    .title-wrap h1 {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .meta-info {
-      font-size: 12px;
-      color: #9fb0c3;
-      margin-top: 3px;
-    }
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    select, input, button {
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid #2b3c4f;
-      background: #162230;
-      color: #e6edf3;
-      font-size: 13px;
-    }
-    button {
-      cursor: pointer;
-      background: #1e3247;
-    }
-    button:hover {
-      background: #28425e;
-    }
-    .btn-sniper {
-      background: #14532d;
-      border-color: #22c55e;
-      color: #bbf7d0;
-      font-weight: 700;
-    }
-    .btn-sniper:hover {
-      background: #166534;
-    }
-    .btn-sniper.active {
-      background: #22c55e;
-      border-color: #4ade80;
-      color: #052e16;
-      box-shadow: 0 0 10px rgba(34, 197, 94, 0.35);
-    }
-    .chk-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      color: #cbd5e1;
-      padding: 5px 8px;
-      border: 1px solid #2b3c4f;
-      border-radius: 6px;
-      background: #162230;
-      cursor: pointer;
-      user-select: none;
-    }
-    .main-grid {
-      display: grid;
-      grid-template-columns: 375px 1fr;
-      height: calc(100vh - 64px);
-    }
-    .sidebar {
-      border-right: 1px solid #223041;
-      overflow-y: auto;
-      padding: 10px;
-      background: #0e1620;
-    }
-    .card {
-      padding: 10px 12px;
-      border: 1px solid #1e2d3d;
-      border-radius: 8px;
-      margin-bottom: 8px;
-      background: #131e2b;
-      cursor: pointer;
-    }
-    .card.active {
-      border-color: #38bdf8;
-      background: #182738;
-    }
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 14px;
-    }
-    .up { color: #22c55e; }
-    .down { color: #ef4444; }
-    .flat { color: #9fb0c3; }
-    .card-sub {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      align-items: center;
-      margin-top: 6px;
-      font-size: 11px;
-    }
-    .tag-score {
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 700;
-      background: #172554;
-      color: #60a5fa;
-      border: 1px solid #1d4ed8;
-    }
-    .tag-score.high {
-      background: #14532d;
-      color: #4ade80;
-      border-color: #15803d;
-    }
-    .tag-sector {
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: #1c3147;
-      color: #93c5fd;
-    }
-    .tag-flow {
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: #222c38;
-      color: #cbd5e1;
-    }
-    .tag-code {
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 700;
-      background: #1b382c;
-      color: #4ade80;
-    }
-    .tag-ready {
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 700;
-      background: #3f2213;
-      color: #fb923c;
-      border: 1px solid #9a3412;
-    }
-    .tag-vcp {
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 700;
-      background: #2c1d45;
-      color: #c084fc;
-      border: 1px solid #6b21a8;
-    }
-    .detail-pane {
-      padding: 16px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .detail-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #223041;
-    }
-    .chart-box {
-      border: 1px solid #223041;
-      border-radius: 8px;
-      background: #101923;
-      padding: 10px;
-    }
-    canvas {
-      width: 100%;
-      height: 340px;
-      display: block;
-    }
-    .panel-box {
-      border: 1px solid #223041;
-      border-radius: 8px;
-      background: #121c28;
-      padding: 12px;
-      font-size: 13px;
-      line-height: 1.75;
-    }
-    .sector-stat-box {
-      border: 1px solid #223041;
-      border-radius: 8px;
-      background: #121c28;
-      padding: 12px;
-    }
-    .sector-stat-head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .sector-stat-title {
-      font-size: 14px;
-      font-weight: 700;
-    }
-    .sector-stat-actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      font-size: 12px;
-    }
-    .sector-table-wrap {
-      overflow-x: auto;
-      max-height: 230px;
-      overflow-y: auto;
-    }
-    table.sector-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-    }
-    table.sector-table th,
-    table.sector-table td {
-      padding: 6px 8px;
-      border-bottom: 1px solid #1e2d3d;
-      text-align: left;
-      white-space: nowrap;
-    }
-    table.sector-table th {
-      position: sticky;
-      top: 0;
-      background: #182534;
-      color: #9fb0c3;
-      z-index: 1;
-    }
-    table.sector-table tr.sec-row {
-      cursor: pointer;
-    }
-    table.sector-table tr.sec-row:hover {
-      background: #1a293a;
-    }
-    table.sector-table tr.sec-row.active-sec {
-      background: #17324d;
-      outline: 1px solid #38bdf8;
-    }
-    @media (max-width: 900px) {
-      .main-grid {
-        grid-template-columns: 1fr;
-        height: auto;
-      }
-      .sidebar {
-        max-height: 320px;
-      }
-    }
-  </style>
-</head>
-<body>
-  <div class="topbar">
-    <div class="title-wrap">
-      <h1>港股通多均線結構看板（Sniper 精準版）</h1>
-      <div class="meta-info" id="metaInfo">載入中...</div>
-    </div>
-    <div class="toolbar">
-      <button id="sniperQuickBtn" class="btn-sniper" type="button" title="一鍵篩選：Sniper 評分 ≥ 70 分，且符合準備爆升或三段式 VCP">
-        一鍵精選：70分+ 準備爆升/VCP
-      </button>
-      <input id="searchInput" type="text" placeholder="搜尋代號或名稱..." />
-      <select id="sectorFilter" aria-label="板塊篩選">
-        <option value="">全部板塊</option>
-      </select>
-      <select id="stageFilter" aria-label="階段篩選">
-        <option value="">全部階段</option>
-      </select>
-      <select id="patternFilter" aria-label="形態篩選">
-        <option value="">全部形態</option>
-        <option value="ANY_SETUP">準備爆升 或 VCP</option>
-        <option value="READY">準備爆升</option>
-        <option value="VCP">三段式 VCP</option>
-        <option value="BOTH">VCP + 準備爆升</option>
-      </select>
-      <label class="chk-wrap" title="只顯示 20 日日均成交額 >= 2,000 萬港元">
-        <input id="liquidOnlyChk" type="checkbox" checked />
-        <span>日均成交 ≥ 2000萬</span>
-      </label>
-      <button id="reloadBtn" type="button">重新讀取 signals.json</button>
-    </div>
-  </div>
-
-  <div class="main-grid">
-    <aside class="sidebar" id="stockList"></aside>
-    <section class="detail-pane">
-      <div class="detail-header">
-        <div>
-          <div id="detailTitle" style="font-size: 18px; font-weight: 700;">請選擇股票</div>
-          <div id="detailHeadline" style="font-size: 13px; color: #9fb0c3; margin-top: 4px;"></div>
-        </div>
-        <div id="detailBadges" style="display: flex; gap: 8px; flex-wrap: wrap;"></div>
-      </div>
-
-      <div class="chart-box">
-        <canvas id="priceCanvas" width="960" height="340"></canvas>
-      </div>
-
-      <div class="panel-box" id="infoPanel">
-        <div><strong>板塊：</strong><span id="panelSector">-</span></div>
-        <div><strong>日期：</strong><span id="panelDate">-</span> <strong>收市：</strong><span id="panelClose">-</span> <strong>EMA60：</strong><span id="panelLifeline">-</span></div>
-        <div><strong>Sniper 評分與 RS：</strong><span id="panelScoreRs">-</span></div>
-        <div><strong>三段式 VCP（T1 → T2 → T3）：</strong><span id="panelVcpTiers">-</span></div>
-        <div><strong>支撐位（S1 / S2 / S3）：</strong><span id="panelSupports">-</span></div>
-        <div><strong>長線帶（EMA576/676）：</strong><span id="panelLongBand">-</span></div>
-        <div><strong>資金流與成交額：</strong><span id="panelFlow">-</span></div>
-      </div>
-
-      <div class="sector-stat-box">
-        <div class="sector-stat-head">
-          <div class="sector-stat-title">板塊強弱統計（點擊板塊可聯動篩選）</div>
-          <div class="sector-stat-actions">
-            <select id="sectorSortSel" aria-label="板塊排序">
-              <option value="SETUP">按 準備爆升/VCP 數</option>
-              <option value="HIGH70">按 ≥70分 數</option>
-              <option value="AVG_SCORE">按 平均 Sniper 分</option>
-              <option value="RS20">按 平均 RS20</option>
-            </select>
-            <button id="toggleSectorStatBtn" type="button">收合統計</button>
-          </div>
-        </div>
-        <div class="sector-table-wrap" id="sectorStatBody">
-          <table class="sector-table">
-            <thead>
-              <tr>
-                <th>板塊</th>
-                <th>檔數</th>
-                <th>≥70分</th>
-                <th>準備爆升</th>
-                <th>VCP</th>
-                <th>平均分</th>
-                <th>平均 RS20</th>
-              </tr>
-            </thead>
-            <tbody id="sectorStatTbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <script>
-    const SECTORS_33 = [
-      "石油及天然氣", "煤炭", "黃金及貴金屬", "一般金屬及礦石", "紙及林業產品",
-      "化學製品", "工業", "汽車", "電器及消閒電子產品", "紡織、服裝及配飾",
-      "食物及飲料", "醫療保健", "農業產品", "鐘錶珠寶", "家庭及個人護理用品",
-      "零售", "酒店、餐飲及休閒", "媒體", "運輸", "工商及專業服務",
-      "交通設施", "電訊服務", "公用事業", "銀行", "保險",
-      "其他金融", "地產", "建築", "資訊科技器材", "軟件服務",
-      "半導體", "綜合企業", "其他"
-    ];
-
-    let allSignals = [];
-    let selectedSymbol = null;
-    let sniper70Active = false;
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function getSectorLabel(item) {
-      return item && item.sector ? item.sector : "其他";
-    }
-
-    function getStageCodeLabel(item) {
-      if (!item) return "";
-      if (item.stage_code) return item.stage_code;
-      const st = String(item.stage || "");
-      if (st.includes("階段二")) return "S2";
-      if (st.includes("階段三")) return "S3";
-      if (st.includes("階段一")) return "S1";
-      return "OBS";
-    }
-
-    function isReadyBreakout(item) {
-      return Boolean(item && (item.is_ready_breakout || item.setup === "準備爆升"));
-    }
-
-    function isVcpSetup(item) {
-      return Boolean(item && item.is_vcp);
-    }
-
-    function getScore(item) {
-      return Number(item?.sniper_score ?? 0);
-    }
-
-    function buildScoreBadgeHtml(item) {
-      const sc = getScore(item);
-      const cls = sc >= 70 ? "tag-score high" : "tag-score";
-      return `<span class="${cls}">${sc}分</span>`;
-    }
-
-    function buildPatternBadgesHtml(item) {
-      const badges = [];
-      if (isReadyBreakout(item)) badges.push(`<span class="tag-ready">準備爆升</span>`);
-      if (isVcpSetup(item)) badges.push(`<span class="tag-vcp">VCP</span>`);
-      return badges.join("");
-    }
-
-    function formatTurnoverHKD(val) {
-      if (typeof val !== "number" || !Number.isFinite(val)) return "-";
-      if (val >= 1e8) return `${(val / 1e8).toFixed(2)}億`;
-      if (val >= 1e4) return `${Math.round(val / 1e4)}萬`;
-      return `${Math.round(val)}`;
-    }
-
-    function formatScoreAndRs(item) {
-      const sc = getScore(item);
-      const vi = item?.vcp_info || {};
-      const rs20 = vi.rs_20d != null ? `${vi.rs_20d > 0 ? "+" : ""}${vi.rs_20d}%` : "-";
-      const rs60 = vi.rs_60d != null ? `${vi.rs_60d > 0 ? "+" : ""}${vi.rs_60d}%` : "-";
-      const tpl = vi.trend_template_ok ? "多頭趨勢模板成立" : "趨勢整理中";
-      return `${sc} / 100 分 · 相對恒指 RS20: ${rs20} / RS60: ${rs60} · ${tpl}`;
-    }
-
-    function formatVcpTiers(item) {
-      const vi = item?.vcp_info || {};
-      if (vi.t1_pct == null) return "-";
-      const piv = vi.dist_pivot_pct != null ? ` · 距25日樞紐高點 ${vi.dist_pivot_pct}%` : "";
-      return `T1: ${vi.t1_pct}% → T2: ${vi.t2_pct}% → T3: ${vi.t3_pct}%${piv}`;
-    }
-
-    function formatSupportsText(item) {
-      const sup = item && item.supports ? item.supports : {};
-      const vals = [sup.s1, sup.s2, sup.s3].filter((v) => typeof v === "number" && Number.isFinite(v));
-      if (!vals.length) return "-";
-      return `S1: ${sup.s1 ?? "-"} / S2: ${sup.s2 ?? "-"} / S3: ${sup.s3 ?? "-"}`;
-    }
-
-    function initSectorFilter(signals = []) {
-      const sel = document.getElementById("sectorFilter");
-      if (!sel) return;
-
-      const prevVal = sel.value;
-      const counts = {};
-      for (const s of signals) {
-        const sec = getSectorLabel(s);
-        counts[sec] = (counts[sec] || 0) + 1;
-      }
-
-      const extraSectors = Object.keys(counts).filter((k) => !SECTORS_33.includes(k));
-      const orderedSectors = [...SECTORS_33, ...extraSectors];
-
-      sel.innerHTML = `<option value="">全部板塊 (${signals.length})</option>`;
-      for (const sec of orderedSectors) {
-        const n = counts[sec] || 0;
-        const opt = document.createElement("option");
-        opt.value = sec;
-        opt.textContent = n > 0 ? `${sec} (${n})` : sec;
-        sel.appendChild(opt);
-      }
-
-      if (prevVal && [...sel.options].some((o) => o.value === prevVal)) {
-        sel.value = prevVal;
-      }
-    }
-
-    function initStageFilter(signals = []) {
-      const sel = document.getElementById("stageFilter");
-      if (!sel) return;
-      const prevVal = sel.value;
-      const stages = [...new Set(signals.map((s) => s.stage).filter(Boolean))];
-      sel.innerHTML = `<option value="">全部階段</option>`;
-      for (const st of stages) {
-        const opt = document.createElement("option");
-        opt.value = st;
-        opt.textContent = st;
-        sel.appendChild(opt);
-      }
-      if (prevVal && [...sel.options].some((o) => o.value === prevVal)) {
-        sel.value = prevVal;
-      }
-    }
-
-    function updatePatternFilterCounts(signals = []) {
-      const sel = document.getElementById("patternFilter");
-      if (!sel) return;
-      const anyCnt = signals.filter((x) => isReadyBreakout(x) || isVcpSetup(x)).length;
-      const readyCnt = signals.filter(isReadyBreakout).length;
-      const vcpCnt = signals.filter(isVcpSetup).length;
-      const bothCnt = signals.filter((x) => isReadyBreakout(x) && isVcpSetup(x)).length;
-      sel.options[0].textContent = `全部形態`;
-      sel.options[1].textContent = `準備爆升 或 VCP (${anyCnt})`;
-      sel.options[2].textContent = `準備爆升 (${readyCnt})`;
-      sel.options[3].textContent = `三段式 VCP (${vcpCnt})`;
-      sel.options[4].textContent = `VCP + 準備爆升 (${bothCnt})`;
-
-      const btn = document.getElementById("sniperQuickBtn");
-      if (btn) {
-        const topCnt = signals.filter(
-          (x) => x.liquid_ok !== false && getScore(x) >= 70 && (isReadyBreakout(x) || isVcpSetup(x))
-        ).length;
-        btn.textContent = sniper70Active
-          ? `✓ 已鎖定精選 (${topCnt}檔) · 按此重設`
-          : `一鍵精選：70分+ 準備爆升/VCP (${topCnt})`;
-      }
-    }
-
-    function syncSniperBtnState() {
-      const btn = document.getElementById("sniperQuickBtn");
-      if (!btn) return;
-      btn.classList.toggle("active", sniper70Active);
-      updatePatternFilterCounts(allSignals);
-    }
-
-    function toggleSniperQuickFilter() {
-      sniper70Active = !sniper70Active;
-      const patternSel = document.getElementById("patternFilter");
-      const stageSel = document.getElementById("stageFilter");
-      const sectorSel = document.getElementById("sectorFilter");
-      const searchInp = document.getElementById("searchInput");
-      const liquidChk = document.getElementById("liquidOnlyChk");
-
-      if (sniper70Active) {
-        if (searchInp) searchInp.value = "";
-        if (sectorSel) sectorSel.value = "";
-        if (stageSel) stageSel.value = "";
-        if (patternSel) patternSel.value = "ANY_SETUP";
-        if (liquidChk) liquidChk.checked = true;
-      } else {
-        if (patternSel) patternSel.value = "";
-      }
-      syncSniperBtnState();
-      renderList();
-    }
-
-    function getSelectedSector() {
-      const sel = document.getElementById("sectorFilter");
-      return sel ? sel.value : "";
-    }
-
-    function matchSectorFilter(item) {
-      const selected = getSelectedSector();
-      if (!selected) return true;
-      return getSectorLabel(item) === selected;
-    }
-
-    function formatFlowText(item, full = false) {
-      const flow = item && item.flow ? item.flow : {};
-      const ratioTxt = flow.vol_ratio != null ? `量比 ${flow.vol_ratio}x` : "量比 -";
-      const tagTxt = flow.flow_tag || "量能平穩/觀望";
-      if (!full) return `${ratioTxt} · ${tagTxt}`;
-      const dryTxt = flow.vol_dry_ratio != null ? ` · 3日/50日縮量比 ${flow.vol_dry_ratio}x` : "";
-      const toTxt = flow.avg_turnover_20d != null ? ` · 20日均成交 ${formatTurnoverHKD(flow.avg_turnover_20d)}` : "";
-      return `${ratioTxt}${dryTxt} · ${tagTxt}${toTxt}`;
-    }
-
-    function renderSectorStats() {
-      const tbody = document.getElementById("sectorStatTbody");
-      if (!tbody) return;
-
-      const liquidOnly = Boolean(document.getElementById("liquidOnlyChk")?.checked);
-      const basePool = liquidOnly ? allSignals.filter((x) => x.liquid_ok !== false) : allSignals;
-
-      const map = new Map();
-      for (const item of basePool) {
-        const sec = getSectorLabel(item);
-        if (!map.has(sec)) {
-          map.set(sec, {
-            sector: sec,
-            total: 0,
-            high70: 0,
-            ready: 0,
-            vcp: 0,
-            scoreSum: 0,
-            rs20Sum: 0,
-            rs20Cnt: 0,
-          });
-        }
-        const st = map.get(sec);
-        const sc = getScore(item);
-        const isR = isReadyBreakout(item);
-        const isV = isVcpSetup(item);
-        const rs20 = item?.vcp_info?.rs_20d;
-
-        st.total += 1;
-        if (sc >= 70) st.high70 += 1;
-        if (isR) st.ready += 1;
-        if (isV) st.vcp += 1;
-        st.scoreSum += sc;
-        if (typeof rs20 === "number" && Number.isFinite(rs20)) {
-          st.rs20Sum += rs20;
-          st.rs20Cnt += 1;
-        }
-      }
-
-      const rows = [...map.values()].map((st) => ({
-        ...st,
-        setupTotal: st.ready + st.vcp,
-        avgScore: st.total > 0 ? +(st.scoreSum / st.total).toFixed(1) : 0,
-        avgRs20: st.rs20Cnt > 0 ? +(st.rs20Sum / st.rs20Cnt).toFixed(2) : null,
-      }));
-
-      const sortBy = document.getElementById("sectorSortSel")?.value || "SETUP";
-      rows.sort((a, b) => {
-        if (sortBy === "HIGH70") return (b.high70 - a.high70) || (b.avgScore - a.avgScore) || (b.total - a.total);
-        if (sortBy === "AVG_SCORE") return (b.avgScore - a.avgScore) || (b.setupTotal - a.setupTotal) || (b.total - a.total);
-        if (sortBy === "RS20") return ((b.avgRs20 ?? -999) - (a.avgRs20 ?? -999)) || (b.avgScore - a.avgScore);
-        return (b.setupTotal - a.setupTotal) || (b.high70 - a.high70) || (b.avgScore - a.avgScore) || (b.total - a.total);
-      });
-
-      const activeSec = getSelectedSector();
-      tbody.innerHTML = "";
-      for (const r of rows) {
-        const tr = document.createElement("tr");
-        tr.className = r.sector === activeSec ? "sec-row active-sec" : "sec-row";
-        const rsTxt = r.avgRs20 != null ? `${r.avgRs20 > 0 ? "+" : ""}${r.avgRs20}%` : "-";
-        const rsCls = r.avgRs20 > 0 ? "up" : r.avgRs20 < 0 ? "down" : "flat";
-        tr.innerHTML = `
-          <td><strong>${escapeHtml(r.sector)}</strong></td>
-          <td>${r.total}</td>
-          <td class="${r.high70 > 0 ? "up" : "flat"}">${r.high70}</td>
-          <td class="${r.ready > 0 ? "up" : "flat"}">${r.ready}</td>
-          <td>${r.vcp}</td>
-          <td>${r.avgScore}</td>
-          <td class="${rsCls}">${rsTxt}</td>
-        `;
-        tr.addEventListener("click", () => {
-          const secSel = document.getElementById("sectorFilter");
-          if (secSel) {
-            secSel.value = secSel.value === r.sector ? "" : r.sector;
-            renderList();
-          }
-        });
-        tbody.appendChild(tr);
-      }
-    }
-
-    function getFilteredSignals() {
-      const q = (document.getElementById("searchInput")?.value || "").trim().toUpperCase();
-      const stageVal = document.getElementById("stageFilter")?.value || "";
-      const patternVal = document.getElementById("patternFilter")?.value || "";
-      const liquidOnly = Boolean(document.getElementById("liquidOnlyChk")?.checked);
-
-      const list = allSignals.filter((item) => {
-        if (liquidOnly && item.liquid_ok === false) return false;
-        if (sniper70Active && getScore(item) < 70) return false;
-        if (!matchSectorFilter(item)) return false;
-        if (stageVal && item.stage !== stageVal) return false;
-        if (patternVal === "ANY_SETUP" && !(isReadyBreakout(item) || isVcpSetup(item))) return false;
-        if (patternVal === "READY" && !isReadyBreakout(item)) return false;
-        if (patternVal === "VCP" && !isVcpSetup(item)) return false;
-        if (patternVal === "BOTH" && !(isReadyBreakout(item) && isVcpSetup(item))) return false;
-        if (q) {
-          const extraTags = `${isReadyBreakout(item) ? "準備爆升" : ""} ${isVcpSetup(item) ? "VCP" : ""}`;
-          const hay = `${item.symbol || ""} ${item.name || ""} ${getSectorLabel(item)} ${getStageCodeLabel(item)} ${extraTags}`.toUpperCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      list.sort((a, b) => getScore(b) - getScore(a));
-      return list;
-    }
-
-    function renderList() {
-      renderSectorStats();
-      const listEl = document.getElementById("stockList");
-      const filtered = getFilteredSignals();
-      listEl.innerHTML = "";
-
-      if (!filtered.length) {
-        listEl.innerHTML = `<div style="padding:14px;color:#9fb0c3;font-size:13px;">沒有符合條件嘅股票（可點擊「一鍵精選」重設，或取消勾選「日均成交 ≥ 2000萬」）</div>`;
-        return;
-      }
-
-      if (!selectedSymbol || !filtered.some((x) => x.symbol === selectedSymbol)) {
-        selectedSymbol = filtered[0].symbol;
-      }
-
-      for (const item of filtered) {
-        const chg = Number(item.chg_pct ?? 0);
-        const chgClass = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
-        const chgSign = chg > 0 ? "+" : "";
-        const activeClass = item.symbol === selectedSymbol ? "card active" : "card";
-        const codeTag = getStageCodeLabel(item);
-        const scoreBadge = buildScoreBadgeHtml(item);
-        const patternBadges = buildPatternBadgesHtml(item);
-
-        const div = document.createElement("div");
-        div.className = activeClass;
-        div.innerHTML = `
-          <div class="card-top">
-            <span>${escapeHtml(item.symbol)} · ${escapeHtml(item.name || "")}</span>
-            <span class="${chgClass}">${item.close ?? "-"} (${chgSign}${chg}%)</span>
-          </div>
-          <div class="card-sub">
-            ${scoreBadge}
-            <span class="tag-code">${escapeHtml(codeTag)}</span>
-            ${patternBadges}
-            <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
-            <span class="tag-flow">${escapeHtml(formatFlowText(item, false))}</span>
-          </div>
-        `;
-        div.addEventListener("click", () => {
-          selectedSymbol = item.symbol;
-          renderList();
-          renderDetail(item);
-        });
-        listEl.appendChild(div);
-      }
-
-      const current = filtered.find((x) => x.symbol === selectedSymbol) || filtered[0];
-      if (current) renderDetail(current);
-    }
-
-    function renderDetail(item) {
-      const codeTag = getStageCodeLabel(item);
-      const scoreBadge = buildScoreBadgeHtml(item);
-      const patternBadges = buildPatternBadgesHtml(item);
-      document.getElementById("detailTitle").textContent = `${item.symbol} · ${item.name || ""}`;
-      document.getElementById("detailHeadline").textContent = item.headline || item.stage || "";
-      document.getElementById("detailBadges").innerHTML = `
-        ${scoreBadge}
-        <span class="tag-code">${escapeHtml(codeTag)}</span>
-        ${patternBadges}
-        <span class="tag-sector">${escapeHtml(getSectorLabel(item))}</span>
-        <span class="tag-flow">${escapeHtml(item.stage || "")}</span>
-      `;
-
-      const ps = item.panel_stats || {};
-      document.getElementById("panelSector").textContent = getSectorLabel(item);
-      document.getElementById("panelDate").textContent = ps.time || "-";
-      document.getElementById("panelClose").textContent = ps.close ?? item.close ?? "-";
-      document.getElementById("panelLifeline").textContent = ps.lifeline ?? item.ema60_1m ?? "-";
-      document.getElementById("panelScoreRs").textContent = formatScoreAndRs(item);
-      document.getElementById("panelVcpTiers").textContent = formatVcpTiers(item);
-      document.getElementById("panelSupports").textContent = formatSupportsText(item);
-      document.getElementById("panelLongBand").textContent = ps.long_band || "-";
-      document.getElementById("panelFlow").textContent = formatFlowText(item, true);
-
-      drawChart(item.candles || [], item.supports || {}, item);
-    }
-
-    function drawTriangleUp(ctx, cx, cy, size, color) {
-      ctx.save();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - size);
-      ctx.lineTo(cx - size * 0.85, cy + size * 0.75);
-      ctx.lineTo(cx + size * 0.85, cy + size * 0.75);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawCircleMarker(ctx, cx, cy, radius, color) {
-      ctx.save();
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawChart(candles, supports = {}, item = {}) {
-      const canvas = document.getElementById("priceCanvas");
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (!candles.length) {
-        ctx.fillStyle = "#9fb0c3";
-        ctx.font = "14px sans-serif";
-        ctx.fillText("暫無歷史 K 線資料", 24, 40);
-        return;
-      }
-
-      const supVals = [supports.s1, supports.s2, supports.s3].filter((v) => typeof v === "number" && Number.isFinite(v));
-      const prices = candles.flatMap((c) => [c.low, c.high, c.ema20, c.ema60].filter((v) => typeof v === "number" && Number.isFinite(v)));
-      const allVals = [...prices, ...supVals];
-      const minP = Math.min(...allVals);
-      const maxP = Math.max(...allVals);
-      const spanP = Math.max(maxP - minP, 1e-6);
-
-      const padL = 16, padR = 82, padT = 16, padB = 28;
-      const plotW = canvas.width - padL - padR;
-      const plotH = canvas.height - padT - padB;
-      const stepX = plotW / candles.length;
-      const yOf = (p) => padT + (1 - (p - minP) / spanP) * plotH;
-
-      const drawSupportLine = (val, label, stroke) => {
-        if (typeof val !== "number" || !Number.isFinite(val)) return;
-        const y = yOf(val);
-        ctx.save();
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = 1;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(padL, y);
-        ctx.lineTo(padL + plotW, y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = stroke;
-        ctx.font = "11px sans-serif";
-        ctx.fillText(`${label} ${val}`, padL + plotW + 6, y + 4);
-        ctx.restore();
-      };
-
-      drawSupportLine(supports.s1, "S1", "#34d399");
-      drawSupportLine(supports.s2, "S2", "#fbbf24");
-      drawSupportLine(supports.s3, "S3", "#f87171");
-
-      candles.forEach((c, i) => {
-        const x = padL + i * stepX + stepX * 0.5;
-        const isUp = (c.close ?? 0) >= (c.open ?? 0);
-        const color = isUp ? "#22c55e" : "#ef4444";
-
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x, yOf(c.high));
-        ctx.lineTo(x, yOf(c.low));
-        ctx.stroke();
-
-        const top = yOf(Math.max(c.open, c.close));
-        const bot = yOf(Math.min(c.open, c.close));
-        const bodyH = Math.max(bot - top, 2);
-        const bodyW = Math.max(stepX * 0.58, 2);
-        ctx.fillStyle = color;
-        ctx.fillRect(x - bodyW * 0.5, top, bodyW, bodyH);
-      });
-
-      const drawLine = (key, stroke) => {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        let started = false;
-        candles.forEach((c, i) => {
-          const v = c[key];
-          if (typeof v !== "number" || !Number.isFinite(v)) return;
-          const x = padL + i * stepX + stepX * 0.5;
-          const y = yOf(v);
-          if (!started) { ctx.moveTo(x, y); started = true; }
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-      };
-
-      drawLine("ema20", "#38bdf8");
-      drawLine("ema60", "#f59e0b");
-
-      const code = getStageCodeLabel(item);
-      const lastIdx = candles.length - 1;
-      const lastC = candles[lastIdx];
-      const lx = padL + lastIdx * stepX + stepX * 0.5;
-      const ly = Math.min(yOf(lastC.low) + 12, padT + plotH + 10);
-
-      if (code === "S2") {
-        drawTriangleUp(ctx, lx, ly, 5.5, "#00C853");
-        ctx.fillStyle = "#00C853";
-        ctx.font = "bold 10px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("S2", lx, ly + 13);
-      } else if (code === "S3") {
-        drawCircleMarker(ctx, lx, ly, 4.5, "#FF9100");
-        ctx.fillStyle = "#FF9100";
-        ctx.font = "bold 10px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("S3", lx, ly + 13);
-      }
-      ctx.textAlign = "left";
-    }
-
-    async function loadSignals() {
-      try {
-        const res = await fetch(`data/signals.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        allSignals = Array.isArray(data.signals) ? data.signals : [];
-        const hsi = data.hsi_benchmark || {};
-        const hsiTxt = hsi.ret20 != null ? ` | 恒指20日 ${hsi.ret20 > 0 ? "+" : ""}${hsi.ret20}%` : "";
-        document.getElementById("metaInfo").textContent =
-          `更新時間：${data.updated_at || "-"} | 掃描 ${data.total_scanned ?? "-"} 檔 · 命中 ${data.matched_count ?? allSignals.length} 檔${hsiTxt}`;
-        initSectorFilter(allSignals);
-        initStageFilter(allSignals);
-        updatePatternFilterCounts(allSignals);
-        renderList();
-      } catch (err) {
-        document.getElementById("metaInfo").textContent = `讀取 signals.json 失敗（${err.message}）—— 請先用本地伺服器或 GitHub Pages 開啟`;
-      }
-    }
-
-    document.getElementById("sniperQuickBtn").addEventListener("click", toggleSniperQuickFilter);
-    document.getElementById("sectorFilter").addEventListener("change", renderList);
-    document.getElementById("stageFilter").addEventListener("change", renderList);
-    document.getElementById("patternFilter").addEventListener("change", () => {
-      if (sniper70Active && document.getElementById("patternFilter").value !== "ANY_SETUP") {
-        sniper70Active = false;
-        syncSniperBtnState();
-      }
-      renderList();
-    });
-    document.getElementById("liquidOnlyChk").addEventListener("change", renderList);
-    document.getElementById("searchInput").addEventListener("input", renderList);
-    document.getElementById("reloadBtn").addEventListener("click", loadSignals);
-    document.getElementById("sectorSortSel").addEventListener("change", renderSectorStats);
-    document.getElementById("toggleSectorStatBtn").addEventListener("click", () => {
-      const body = document.getElementById("sectorStatBody");
-      const btn = document.getElementById("toggleSectorStatBtn");
-      if (!body || !btn) return;
-      const hidden = body.style.display === "none";
-      body.style.display = hidden ? "" : "none";
-      btn.textContent = hidden ? "收合統計" : "展開統計";
-    });
-
-    loadSignals();
-  </script>
-</body>
-</html>
+import json
+import math
+import os
+import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import akshare as ak
+import pandas as pd
+import yfinance as yf
+
+SIGNALS_FILE = os.path.join("data", "signals.json")
+SLEEP_BETWEEN_STOCKS = 0.05
+CANDLE_LOOKBACK = 65
+MIN_TURNOVER_20D = 20_000_000  # 2,000 萬港元
+
+DEFAULT_UNIVERSE = [
+    ("00700.HK", "騰訊控股", "軟件服務"),
+    ("09988.HK", "阿里巴巴-W", "軟件服務"),
+    ("03690.HK", "美團-W", "軟件服務"),
+    ("01810.HK", "小米集團-W", "資訊科技器材"),
+    ("01211.HK", "比亞迪股份", "汽車"),
+    ("01177.HK", "中國生物製藥", "醫療保健"),
+    ("06693.HK", "赤峰黃金", "黃金及貴金屬"),
+    ("02015.HK", "理想汽車-W", "汽車"),
+    ("09868.HK", "小鵬汽車-W", "汽車"),
+    ("09866.HK", "蔚來-SW", "汽車"),
+    ("00175.HK", "吉利汽車", "汽車"),
+]
+
+SECTOR_KEYWORDS = [
+    ("黃金及貴金屬", ["黃金", "金礦", "紫金", "招金", "山東黃金", "赤峰", "靈寶", "GOLD"]),
+    ("石油及天然氣", ["石油", "中海油", "中石油", "中石化", "燃氣", "昆侖能源", "OIL", "GAS"]),
+    ("煤炭", ["煤", "神華", "兗礦", "中煤", "COAL"]),
+    ("一般金屬及礦石", ["礦業", "銅業", "鋁業", "洛陽鉬業", "五礦", "贛鋒", "天齊", "鋼鐵", "MINING"]),
+    ("半導體", ["半導體", "中芯", "華虹", "ASMPT", "晶片", "芯片", "SEMI"]),
+    ("軟件服務", ["騰訊", "阿里", "美團", "京東", "網易", "百度", "快手", "嗶哩", "商湯", "金蝶", "金山", "攜程", "SOFTWARE", "CLOUD"]),
+    ("資訊科技器材", ["小米", "聯想", "舜宇", "瑞聲", "比亞迪電子", "中興", "丘鈦", "高偉", "硬件"]),
+    ("汽車", ["汽車", "比亞迪", "吉利", "理想", "小鵬", "蔚來", "長城", "零跑", "賽力斯", "AUTO", "MOTOR"]),
+    ("醫療保健", ["醫", "藥", "生物", "康方", "信達", "百濟", "藥明", "石藥", "翰森", "金斯瑞", "BIO", "PHARM", "HEALTH"]),
+    ("銀行", ["銀行", "匯豐", "恒生", "中銀", "建行", "工行", "農行", "招行", "郵儲", "BANK"]),
+    ("保險", ["保險", "友邦", "平安", "人壽", "太保", "財險", "保誠", "INSURANCE", "AIA"]),
+    ("其他金融", ["證券", "港交所", "中金", "中信", "華泰", "廣發", "銀河", "金融", "SECURITIES", "FIN"]),
+    ("地產", ["地產", "置地", "物業", "長實", "新鴻基", "恒基", "華潤置地", "海外發展", "龍湖", "越秀", "PROPERTY", "LAND"]),
+    ("公用事業", ["電力", "水務", "煤氣", "電能", "中電", "華潤電力", "中廣核", "龍源", "新奧", "BEIJING ENT", "POWER", "WATER", "ENERGY"]),
+    ("交通設施", ["港口", "招商局港口", "中遠海運港口", "公路", "機場", "港鐵", "CHINA MER PORT", "PORT", "EXPRESSWAY"]),
+    ("運輸", ["海運", "航運", "航空", "國泰", "東方海外", "中遠海控", "物流", "京東物流", "順豐", "OOIL", "SHIPPING", "AIR"]),
+    ("食物及飲料", ["農夫山泉", "蒙牛", "華潤啤酒", "青島啤酒", "百威", "康師傅", "統一", "頤海", "海天", "NONGFU", "FOOD", "BEVERAGE"]),
+    ("酒店、餐飲及休閒", ["海底撈", "百勝", "九毛九", "蜜雪", "古茗", "茶百道", "銀河娛樂", "金沙", "美高梅", "永利", "澳博", "新濠", "酒店"]),
+    ("紡織、服裝及配飾", ["安踏", "李寧", "特步", "波司登", "申洲", "滔搏", "普拉達", "服裝"]),
+    ("電訊服務", ["移動", "電信", "聯通", "鐵塔", "電訊", "TELECOM"]),
+    ("建築", ["建築", "中鐵", "中交", "鐵建", "水泥", "海螺", "建材", "BLDG MAT", "CEMENT", "CONSTR"]),
+    ("工業", ["重工", "機械", "機器人", "優必選", "地平線", "中車", "濰柴", "海爾", "美的", "創科", "工業", "環境", "EB ENVIRONMENT"]),
+    ("零售", ["泡泡瑪特", "名創優品", "高鑫", "阿里健康", "京東健康", "老鋪黃金", "周大福", "零售"]),
+    ("綜合企業", ["長和", "太古", "中信股份", "復星", "北控", "粵海"]),
+]
+
+
+def safe_num(val, digits: int = 3, default=None):
+    try:
+        f = float(val)
+        if not math.isfinite(f):
+            return default
+        return round(f, digits)
+    except Exception:
+        return default
+
+
+def normalize_hk_symbol(raw: str) -> str:
+    s = str(raw or "").strip().upper()
+    if not s:
+        return ""
+    if s.startswith("HKEX:"):
+        s = s.split(":", 1)[1].strip()
+    elif s.startswith("HK"):
+        s = s[2:].strip()
+    if s.endswith(".HK"):
+        s = s[:-3].strip()
+    if s.isdigit():
+        return f"{int(s):05d}.HK"
+    return f"{s}.HK"
+
+
+def to_yf_symbol(symbol: str) -> str:
+    code = symbol.replace(".HK", "").strip().lstrip("0") or "0"
+    return f"{code.zfill(4)}.HK"
+
+
+def infer_sector(name: str, existing_sector: str = "") -> str:
+    if existing_sector and existing_sector.strip() and existing_sector.strip() != "其他":
+        return existing_sector.strip()
+    upper_name = str(name or "").upper()
+    for sector, kws in SECTOR_KEYWORDS:
+        for kw in kws:
+            if kw.upper() in upper_name:
+                return sector
+    return "其他"
+
+
+def load_existing_sector_map() -> dict[str, str]:
+    if not os.path.exists(SIGNALS_FILE):
+        return {}
+    try:
+        with open(SIGNALS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        out = {}
+        for row in data.get("signals", []):
+            sym = normalize_hk_symbol(row.get("symbol", ""))
+            sec = str(row.get("sector") or "").strip()
+            if sym and sec and sec != "其他":
+                out[sym] = sec
+        return out
+    except Exception:
+        return {}
+
+
+def fetch_ggt_universe() -> list[tuple[str, str, str]]:
+    try:
+        df = ak.stock_hk_ggt_components_em()
+        if df is None or df.empty:
+            return []
+        code_col = next((c for c in df.columns if str(c).strip() in ("代码", "代碼", "symbol", "股票代码")), None)
+        name_col = next((c for c in df.columns if str(c).strip() in ("名称", "名稱", "name", "股票名称")), None)
+        if code_col is None:
+            return []
+        items, seen = [], set()
+        for _, row in df.iterrows():
+            sym = normalize_hk_symbol(row[code_col])
+            if not sym or sym in seen:
+                continue
+            seen.add(sym)
+            raw_name = str(row[name_col]).strip() if name_col is not None else ""
+            name = raw_name if raw_name and raw_name.lower() != "nan" else f"港股 {sym.replace('.HK', '')}"
+            items.append((sym, name, ""))
+        return items
+    except Exception as e:
+        print(f"自動獲取港股通成分股失敗（{e}），改用本地名單檔...")
+        return []
+
+
+def load_excel_universe() -> list[tuple[str, str, str]]:
+    for path in (os.path.join("data", "ggt_list.xlsx"), "ggt_list.xlsx"):
+        if not os.path.exists(path):
+            continue
+        try:
+            df = pd.read_excel(path, dtype=str)
+            if df is None or df.empty:
+                continue
+            code_col = next((c for c in df.columns if any(k in str(c) for k in ("代码", "代碼", "code", "Code", "symbol", "Symbol"))), df.columns[0])
+            name_col = next((c for c in df.columns if any(k in str(c) for k in ("简称", "簡稱", "名称", "名稱", "name", "Name"))), df.columns[1] if len(df.columns) > 1 else None)
+            sec_col = next((c for c in df.columns if any(k in str(c) for k in ("板塊", "板块", "行業", "行业", "sector", "Sector"))), None)
+
+            items, seen = [], set()
+            for _, row in df.iterrows():
+                sym = normalize_hk_symbol(row[code_col])
+                if not sym or sym in seen:
+                    continue
+                seen.add(sym)
+                raw_name = str(row[name_col]).strip() if name_col is not None else ""
+                name = raw_name if raw_name and raw_name.lower() != "nan" else f"港股 {sym.replace('.HK', '')}"
+                raw_sec = str(row[sec_col]).strip() if sec_col is not None else ""
+                sec = raw_sec if raw_sec and raw_sec.lower() != "nan" else ""
+                items.append((sym, name, sec))
+            if items:
+                print(f"已載入 Excel 港股通名單 {path}：共 {len(items)} 檔")
+                return items
+        except Exception as e:
+            print(f"讀取 {path} 失敗（{e}），改用其他名單...")
+    return []
+
+
+def load_existing_signals_universe() -> list[tuple[str, str, str]]:
+    if not os.path.exists(SIGNALS_FILE):
+        return []
+    try:
+        with open(SIGNALS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        items, seen = [], set()
+        for row in data.get("signals", []):
+            sym = normalize_hk_symbol(row.get("symbol", ""))
+            if not sym or sym in seen:
+                continue
+            seen.add(sym)
+            name = str(row.get("name") or f"港股 {sym.replace('.HK', '')}").strip()
+            sec = str(row.get("sector") or "").strip()
+            items.append((sym, name, sec))
+        if items:
+            print(f"已從現有 {SIGNALS_FILE} 載入名單備援：共 {len(items)} 檔")
+            return items
+    except Exception as e:
+        print(f"讀取現有 {SIGNALS_FILE} 名單失敗（{e}）")
+    return []
+
+
+def load_universe() -> list[tuple[str, str, str]]:
+    for loader in (load_excel_universe, fetch_ggt_universe):
+        items = loader()
+        if items:
+            return items
+
+    for path in ("hk.txt", "universe.txt", os.path.join("data", "hk.txt"), os.path.join("data", "universe.txt")):
+        if os.path.exists(path):
+            items, seen = [], set()
+            with open(path, "r", encoding="utf-8-sig") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#"):
+                        continue
+                    for tok in line.replace("\t", ",").split(","):
+                        sym = normalize_hk_symbol(tok)
+                        if sym and sym not in seen:
+                            seen.add(sym)
+                            items.append((sym, f"港股 {sym.replace('.HK', '').lstrip('0') or '0'}", ""))
+            if items:
+                print(f"已載入本地名單檔 {path}：共 {len(items)} 檔")
+                return items
+
+    existing = load_existing_signals_universe()
+    return existing if existing else DEFAULT_UNIVERSE
+
+
+def fetch_hsi_benchmark() -> dict:
+    try:
+        df = yf.Ticker("^HSI").history(period="6mo", interval="1d", auto_adjust=True)
+        if df is not None and len(df) >= 21:
+            close = pd.to_numeric(df["Close"], errors="coerce").dropna()
+            ret20 = safe_num((close.iloc[-1] / close.iloc[-21] - 1.0) * 100.0, 2, 0.0) if len(close) >= 21 else 0.0
+            ret60 = safe_num((close.iloc[-1] / close.iloc[-61] - 1.0) * 100.0, 2, 0.0) if len(close) >= 61 else ret20
+            return {"ret20": ret20, "ret60": ret60}
+    except Exception as e:
+        print(f"抓取恒指基準失敗（{e}）")
+    return {"ret20": None, "ret60": None}
+
+
+def fetch_hk_daily(symbol: str) -> pd.DataFrame:
+    yf_sym = to_yf_symbol(symbol)
+    try:
+        df = yf.Ticker(yf_sym).history(period="3y", interval="1d", auto_adjust=True)
+        if df is not None and not df.empty:
+            df = df.reset_index()
+            rename_map = {}
+            for col in df.columns:
+                low = str(col).strip().lower()
+                if low in ("date", "datetime"):
+                    rename_map[col] = "date"
+                elif low in ("open", "high", "low", "close", "volume"):
+                    rename_map[col] = low
+            df = df.rename(columns=rename_map)
+            if "date" in df.columns:
+                df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
+            for col in ("open", "high", "low", "close"):
+                if col not in df.columns:
+                    return pd.DataFrame()
+                df[col] = pd.to_numeric(df[col], errors="coerce")
+            df["volume"] = pd.to_numeric(df["volume"], errors="coerce").fillna(0.0) if "volume" in df.columns else 0.0
+            df = df.dropna(subset=["open", "high", "low", "close"]).reset_index(drop=True)
+            if not df.empty:
+                return df
+    except Exception:
+        pass
+
+    try:
+        code5 = symbol.replace(".HK", "").zfill(5)
+        df = ak.stock_hk_daily(symbol=code5, adjust="qfq")
+        if df is None or df.empty:
+            return pd.DataFrame()
+        rename_map = {}
+        for col in df.columns:
+            low = str(col).strip().lower()
+            if low in ("date", "日期"):
+                rename_map[col] = "date"
+            elif low in ("open", "開盤", "開盤價", "开盘"):
+                rename_map[col] = "open"
+            elif low in ("high", "最高", "最高價"):
+                rename_map[col] = "high"
+            elif low in ("low", "最低", "最低價"):
+                rename_map[col] = "low"
+            elif low in ("close", "收盤", "收盤價", "收盘"):
+                rename_map[col] = "close"
+            elif low in ("volume", "成交量"):
+                rename_map[col] = "volume"
+        df = df.rename(columns=rename_map)
+        for col in ("open", "high", "low", "close"):
+            if col not in df.columns:
+                return pd.DataFrame()
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+        df["volume"] = pd.to_numeric(df["volume"], errors="coerce").fillna(0.0) if "volume" in df.columns else 0.0
+        return df.dropna(subset=["open", "high", "low", "close"]).reset_index(drop=True)
+    except Exception:
+        return pd.DataFrame()
+
+
+def calc_window_pullback_pct(df_slice: pd.DataFrame) -> float | None:
+    if df_slice is None or df_slice.empty:
+        return None
+    hi = safe_num(df_slice["high"].max(), 6, None)
+    lo = safe_num(df_slice["low"].min(), 6, None)
+    if not hi or not lo or hi <= 0:
+        return None
+    return safe_num((hi - lo) / hi * 100.0, 2, None)
+
+
+def analyze_symbol(symbol: str, name: str, sector_hint: str, hsi_bench: dict):
+    try:
+        df = fetch_hk_daily(symbol)
+    except Exception:
+        return None, False, "no data"
+
+    if df.empty or len(df) < 30:
+        return None, False, "no data"
+
+    close = df["close"]
+    vol = df["volume"]
+    e5_s = close.ewm(span=5, adjust=False).mean()
+    e10_s = close.ewm(span=10, adjust=False).mean()
+    e20_s = close.ewm(span=20, adjust=False).mean()
+    e60_s = close.ewm(span=60, adjust=False).mean()
+    e576_s = close.ewm(span=576, adjust=False).mean()
+    e676_s = close.ewm(span=676, adjust=False).mean()
+
+    boll_mid_s = close.rolling(window=20, min_periods=1).mean()
+    boll_std_s = close.rolling(window=20, min_periods=1).std(ddof=0).fillna(0.0)
+    boll_upper_s = boll_mid_s + 2.0 * boll_std_s
+    boll_lower_s = boll_mid_s - 2.0 * boll_std_s
+    boll_width_s = (boll_upper_s - boll_lower_s) / boll_mid_s.replace(0, float("nan"))
+
+    price = safe_num(close.iloc[-1], 3, None)
+    if price is None:
+        return None, False, "no data"
+
+    prev_close = safe_num(close.iloc[-2], 6, price) if len(close) > 1 else price
+    chg_pct = safe_num(((price - prev_close) / max(prev_close, 1e-9)) * 100.0, 2, 0.0)
+
+    e5 = safe_num(e5_s.iloc[-1], 3, price)
+    e10 = safe_num(e10_s.iloc[-1], 3, price)
+    e20 = safe_num(e20_s.iloc[-1], 3, price)
+    e20_prev = safe_num(e20_s.iloc[-2], 3, e20) if len(e20_s) > 1 else e20
+    e60 = safe_num(e60_s.iloc[-1], 3, price)
+    e60_20ago = safe_num(e60_s.iloc[-21], 3, e60) if len(e60_s) >= 21 else e60
+    e576 = safe_num(e576_s.iloc[-1], 3, price)
+    e676 = safe_num(e676_s.iloc[-1], 3, price)
+
+    bw_now = safe_num(boll_width_s.iloc[-1], 6, 0.0)
+    bw_prev3 = safe_num(boll_width_s.iloc[-4], 6, bw_now) if len(boll_width_s) >= 4 else bw_now
+
+    macro_passed = price >= e10 * 0.90
+    if not macro_passed:
+        return None, False, "macro filtered"
+
+    vegas_low = min(e576, e676)
+    dist_ema60_pct = safe_num(abs(price - e60) / max(price, 1e-9) * 100.0, 2, 0.0)
+    dist_vegas_pct = safe_num(abs(price - vegas_low) / max(price, 1e-9) * 100.0, 2, 0.0)
+
+    # 1. 資金流與成交額
+    vol_today = safe_num(vol.iloc[-1], 2, 0.0)
+    vol_avg20 = safe_num(vol.tail(20).mean(), 2, 0.0)
+    vol_avg50 = safe_num(vol.tail(50).mean(), 2, 0.0)
+    vol_avg3 = safe_num(vol.tail(3).mean(), 2, 0.0)
+
+    vol_ratio = safe_num(vol_today / vol_avg20, 2, None) if vol_avg20 > 0 else None
+    vol_dry_ratio = safe_num(vol_avg3 / vol_avg50, 2, None) if vol_avg50 > 0 else None
+    avg_turnover_20d = safe_num((close.tail(20) * vol.tail(20)).mean(), 0, 0.0)
+    liquid_ok = bool(avg_turnover_20d >= MIN_TURNOVER_20D)
+
+    if vol_ratio is not None and vol_ratio >= 1.8 and chg_pct > 0:
+        flow_tag = "放量突破"
+    elif vol_ratio is not None and vol_ratio >= 1.3:
+        flow_tag = "量能放大"
+    elif vol_dry_ratio is not None and vol_dry_ratio <= 0.75:
+        flow_tag = "極致縮量"
+    else:
+        flow_tag = "量能平穩/觀望"
+
+    # 2. RS 與趨勢模板
+    ret20 = safe_num((price / close.iloc[-21] - 1.0) * 100.0, 2, None) if len(close) >= 21 else None
+    ret60 = safe_num((price / close.iloc[-61] - 1.0) * 100.0, 2, None) if len(close) >= 61 else None
+    rs_20d = safe_num(ret20 - hsi_bench["ret20"], 2, None) if (ret20 is not None and hsi_bench.get("ret20") is not None) else ret20
+    rs_60d = safe_num(ret60 - hsi_bench["ret60"], 2, None) if (ret60 is not None and hsi_bench.get("ret60") is not None) else ret60
+    trend_template_ok = bool(price >= e60 and e20 >= e60 * 0.99 and e60 >= e60_20ago * 0.995)
+
+    # 3. 三段式 VCP (T1 -> T2 -> T3)
+    n = len(df)
+    t1_pct = calc_window_pullback_pct(df.iloc[max(0, n - 60):max(1, n - 30)]) if n >= 45 else None
+    t2_pct = calc_window_pullback_pct(df.iloc[max(0, n - 30):max(1, n - 12)]) if n >= 25 else None
+    t3_pct = calc_window_pullback_pct(df.iloc[max(0, n - 12):n]) if n >= 12 else None
+
+    pivot_25 = safe_num(df["high"].tail(25).max(), 3, price)
+    dist_pivot_pct = safe_num((pivot_25 - price) / max(pivot_25, 1e-9) * 100.0, 2, 0.0)
+
+    is_vcp = bool(
+        t1_pct is not None and t2_pct is not None and t3_pct is not None
+        and t1_pct > t2_pct >= t3_pct
+        and t3_pct <= 12.0
+        and dist_pivot_pct <= 12.0
+        and price >= e60 * 0.97
+        and (vol_dry_ratio is None or vol_dry_ratio <= 1.05)
+    )
+
+    # 4. 準備爆升與階段判斷
+    is_ready_breakout = bool(
+        (price >= e60 * 0.985 or price >= e20 * 0.99)
+        and e20 >= e20_prev * 0.998
+        and bw_now >= bw_prev3 * 0.96
+        and chg_pct >= -1.5
+        and dist_ema60_pct <= 15.0
+    )
+
+    is_stage2 = (e5 >= e10) and (e10 >= e20) and (price >= e5 * 0.985)
+    is_stage3 = dist_ema60_pct <= 5.0 or dist_vegas_pct <= 6.0
+
+    if is_stage2:
+        stage, stage_code = "階段二：放量起爆", "S2"
+    elif is_stage3:
+        stage, stage_code = "階段三：回踩亮燈線", "S3"
+    elif price >= e60 * 0.97:
+        stage, stage_code = "階段一：均線黏合蓄勢", "S1"
+    else:
+        stage, stage_code = "觀察中", "OBS"
+
+    # 5. Sniper 評分 (0 - 100)
+    score = 0
+    if trend_template_ok:
+        score += 25
+    elif price >= e60:
+        score += 12
+    if is_ready_breakout:
+        score += 20
+    if is_vcp:
+        score += 20
+    if rs_20d is not None:
+        if rs_20d >= 8:
+            score += 15
+        elif rs_20d >= 3:
+            score += 10
+        elif rs_20d > 0:
+            score += 5
+    if rs_60d is not None and rs_60d > 0:
+        score += 8
+    if vol_dry_ratio is not None and vol_dry_ratio <= 0.85:
+        score += 7
+    elif vol_ratio is not None and vol_ratio >= 1.3 and chg_pct > 0:
+        score += 7
+    if dist_pivot_pct <= 6.0:
+        score += 5
+    sniper_score = int(min(100, max(0, score)))
+
+    # 6. 支撐位 S1 / S2 / S3
+    sup_candidates = sorted(
+        {
+            safe_num(e20, 3),
+            safe_num(e60, 3),
+            safe_num(df["low"].tail(20).min(), 3),
+            safe_num(df["low"].tail(60).min(), 3),
+            safe_num(vegas_low, 3),
+        },
+        reverse=True,
+    )
+    below_price = [v for v in sup_candidates if v is not None and v <= price * 1.01]
+    while len(below_price) < 3:
+        below_price.append(None)
+    supports = {"s1": below_price[0], "s2": below_price[1], "s3": below_price[2]}
+
+    # 7. Headline
+    tags = []
+    if is_vcp:
+        tags.append("VCP")
+    if is_ready_breakout:
+        tags.append("準備爆升")
+    tag_prefix = f"【精選 {' · '.join(tags)} · {sniper_score}分】" if tags else f"【{stage_code} · {sniper_score}分】"
+    headline = f"{tag_prefix} 處於均線強勢 / EMA60 ({e60}) 附近，觀察量能與均線發散。"
+
+    # 8. K 線資料（補齊 ema20）
+    tail_df = df.tail(CANDLE_LOOKBACK)
+    candles = []
+    for idx_i, (_, row) in enumerate(tail_df.iterrows()):
+        orig_idx = len(df) - len(tail_df) + idx_i
+        o_v, h_v, l_v, c_v = safe_num(row["open"], 3), safe_num(row["high"], 3), safe_num(row["low"], 3), safe_num(row["close"], 3)
+        if None in (o_v, h_v, l_v, c_v):
+            continue
+        candles.append({
+            "date": str(row["date"])[:10] if "date" in df.columns else "",
+            "open": o_v,
+            "high": h_v,
+            "low": l_v,
+            "close": c_v,
+            "ema20": safe_num(e20_s.iloc[orig_idx], 3, c_v),
+            "ema60": safe_num(e60_s.iloc[orig_idx], 3, c_v),
+            "ema576": safe_num(e576_s.iloc[orig_idx], 3, c_v),
+            "ema676": safe_num(e676_s.iloc[orig_idx], 3, c_v),
+            "boll_upper": safe_num(boll_upper_s.iloc[orig_idx], 3, h_v),
+            "boll_mid": safe_num(boll_mid_s.iloc[orig_idx], 3, c_v),
+            "boll_lower": safe_num(boll_lower_s.iloc[orig_idx], 3, l_v),
+        })
+
+    if not candles:
+        return None, False, "no data"
+
+    last_date_str = str(df["date"].iloc[-1])[:10] if "date" in df.columns else "最新交易日"
+    sector = infer_sector(name, sector_hint)
+
+    signal = {
+        "symbol": symbol,
+        "name": name,
+        "sector": sector,
+        "stage": stage,
+        "stage_code": stage_code,
+        "setup": "準備爆升" if is_ready_breakout else stage,
+        "is_ready_breakout": is_ready_breakout,
+        "is_vcp": is_vcp,
+        "sniper_score": sniper_score,
+        "liquid_ok": liquid_ok,
+        "close": price,
+        "price": price,
+        "chg_pct": chg_pct,
+        "ema5_1m": e5,
+        "ema10_1m": e10,
+        "ema20_1m": e20,
+        "ema60_1m": e60,
+        "ema576_1m": e576,
+        "ema676_1m": e676,
+        "headline": headline,
+        "supports": supports,
+        "vcp_info": {
+            "rs_20d": rs_20d,
+            "rs_60d": rs_60d,
+            "trend_template_ok": trend_template_ok,
+            "t1_pct": t1_pct,
+            "t2_pct": t2_pct,
+            "t3_pct": t3_pct,
+            "dist_pivot_pct": dist_pivot_pct,
+        },
+        "flow": {
+            "vol_ratio": vol_ratio,
+            "vol_dry_ratio": vol_dry_ratio,
+            "avg_turnover_20d": avg_turnover_20d,
+            "flow_tag": flow_tag,
+        },
+        "panel_stats": {
+            "time": last_date_str,
+            "close": price,
+            "lifeline": e60,
+            "long_band": f"{e576} / {e676}",
+        },
+        "candles": candles,
+    }
+    return signal, True, "ok"
+
+
+def main():
+    existing_sectors = load_existing_sector_map()
+    universe = load_universe()
+    hsi_bench = fetch_hsi_benchmark()
+    print(f"恒指基準：20日 {hsi_bench.get('ret20')}% | 60日 {hsi_bench.get('ret60')}%")
+
+    total_scanned = len(universe)
+    macro_passed = 0
+    no_data_count = 0
+    signals = []
+
+    for idx, (sym, name, sec_hint) in enumerate(universe, start=1):
+        if not sym:
+            continue
+        sec_use = sec_hint or existing_sectors.get(sym, "")
+        sig, passed_macro, reason = analyze_symbol(sym, name, sec_use, hsi_bench)
+        if reason == "no data":
+            no_data_count += 1
+        if passed_macro:
+            macro_passed += 1
+        if sig is not None:
+            signals.append(sig)
+
+        if idx % 50 == 0 or idx == total_scanned:
+            print(f"進度 {idx}/{total_scanned} | 宏觀通過：{macro_passed} | 命中：{len(signals)} | 無資料：{no_data_count}")
+
+        time.sleep(SLEEP_BETWEEN_STOCKS)
+
+    if len(signals) == 0 and os.path.exists(SIGNALS_FILE):
+        print("本次命中 0 檔，為避免覆蓋現有有效 signals.json，已保留原有檔案。")
+        return
+
+    signals.sort(key=lambda x: (x.get("sniper_score", 0), x.get("chg_pct", 0)), reverse=True)
+
+    now_hkt = datetime.now(ZoneInfo("Asia/Hong_Kong")).strftime("%Y-%m-%d %H:%M:%S HKT")
+    output = {
+        "updated_at": now_hkt,
+        "total_scanned": total_scanned,
+        "macro_passed": macro_passed,
+        "matched_count": len(signals),
+        "hsi_benchmark": hsi_bench,
+        "signals": signals,
+    }
+
+    os.makedirs(os.path.dirname(SIGNALS_FILE), exist_ok=True)
+    with open(SIGNALS_FILE, "w", encoding="utf-8") as f:
+        json.dump(output, f, ensure_ascii=False, indent=2, allow_nan=False)
+
+    print(f"完成掃描：共 {total_scanned} 檔，宏觀通過 {macro_passed} 檔，命中 {len(signals)} 檔。")
+
+
+if __name__ == "__main__":
+    main()
