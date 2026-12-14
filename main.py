@@ -7,9 +7,10 @@ from zoneinfo import ZoneInfo
 
 import akshare as ak
 import pandas as pd
+import yfinance as yf
 
 SIGNALS_FILE = os.path.join("data", "signals.json")
-SLEEP_BETWEEN_STOCKS = 0.08
+SLEEP_BETWEEN_STOCKS = 0.05
 CANDLE_LOOKBACK = 65
 
 DEFAULT_UNIVERSE = [
@@ -51,6 +52,12 @@ def normalize_hk_symbol(raw: str) -> str:
     if s.isdigit():
         return f"{int(s):05d}.HK"
     return f"{s}.HK"
+
+
+def to_yf_symbol(symbol: str) -> str:
+    """將 00700.HK 轉為 Yahoo Finance 格式 0700.HK"""
+    code = symbol.replace(".HK", "").strip().lstrip("0") or "0"
+    return f"{code.zfill(4)}.HK"
 
 
 def fetch_ggt_universe() -> list[tuple[str, str]]:
@@ -145,6 +152,30 @@ def load_excel_universe() -> list[tuple[str, str]]:
     return []
 
 
+def load_existing_signals_universe() -> list[tuple[str, str]]:
+    """若抓名單被限流，從現有 signals.json 讀取完整名單作備援"""
+    if not os.path.exists(SIGNALS_FILE):
+        return []
+    try:
+        with open(SIGNALS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        items: list[tuple[str, str]] = []
+        seen: set[str] = set()
+        for row in data.get("signals", []):
+            sym = normalize_hk_symbol(row.get("symbol", ""))
+            if not sym or sym in seen:
+                continue
+            seen.add(sym)
+            name = str(row.get("name") or f"港股 {sym.replace('.HK', '')}").strip()
+            items.append((sym, name))
+        if items:
+            print(f"已從現有 {SIGNALS_FILE} 載入名單備援：共 {len(items)} 檔")
+            return items
+    except Exception as e:
+        print(f"讀取現有 {SIGNALS_FILE} 名單失敗（{e}）")
+    return []
+
+
 def load_universe() -> list[tuple[str, str]]:
     excel_items = load_excel_universe()
     if excel_items:
@@ -185,39 +216,80 @@ def load_universe() -> list[tuple[str, str]]:
                 print(f"已載入本地名單檔 {path}：共 {len(items)} 檔")
                 return items
 
+    existing_items = load_existing_signals_universe()
+    if existing_items:
+        return existing_items
+
     return DEFAULT_UNIVERSE
 
 
 def fetch_hk_daily(symbol: str) -> pd.DataFrame:
-    code5 = symbol.replace(".HK", "").zfill(5)
-    df = ak.stock_hk_daily(symbol=code5, adjust="qfq")
-    if df is None or df.empty:
-        return pd.DataFrame()
+    """優先使用 yfinance 抓取日線資料，失敗時才退回 AkShare"""
+    yf_sym = to_yf_symbol(symbol)
+    try:
+        df = yf.Ticker(yf_sym).history(period="3y", interval="1d", auto_adjust=True)
+        if df is not None and not df.empty:
+            df = df.reset_index()
+            rename_map = {}
+            for col in df.columns:
+                low = str(col).strip().lower()
+                if low in ("date", "datetime"):
+                    rename_map[col] = "date"
+                elif low == "open":
+                    rename_map[col] = "open"
+                elif low == "high":
+                    rename_map[col] = "high"
+                elif low == "low":
+                    rename_map[col] = "low"
+                elif low == "close":
+                    rename_map[col] = "close"
+                elif low == "volume":
+                    rename_map[col] = "volume"
+            df = df.rename(columns=rename_map)
+            if "date" in df.columns:
+                df["date"] = pd.to_datetime(df["date"]).dt.strftime("%Y-%m-%d")
+            for col in ("open", "high", "low", "close"):
+                if col not in df.columns:
+                    return pd.DataFrame()
+                df[col] = pd.to_numeric(df[col], errors="coerce")
+            df = df.dropna(subset=["open", "high", "low", "close"]).reset_index(drop=True)
+            if not df.empty:
+                return df
+    except Exception:
+        pass
 
-    rename_map = {}
-    for col in df.columns:
-        low = str(col).strip().lower()
-        if low in ("date", "日期"):
-            rename_map[col] = "date"
-        elif low in ("open", "開盤", "開盤價", "开盘"):
-            rename_map[col] = "open"
-        elif low in ("high", "最高", "最高價"):
-            rename_map[col] = "high"
-        elif low in ("low", "最低", "最低價"):
-            rename_map[col] = "low"
-        elif low in ("close", "收盤", "收盤價", "收盘"):
-            rename_map[col] = "close"
-        elif low in ("volume", "成交量"):
-            rename_map[col] = "volume"
-
-    df = df.rename(columns=rename_map)
-    for col in ("open", "high", "low", "close"):
-        if col not in df.columns:
+    # 備援：AkShare
+    try:
+        code5 = symbol.replace(".HK", "").zfill(5)
+        df = ak.stock_hk_daily(symbol=code5, adjust="qfq")
+        if df is None or df.empty:
             return pd.DataFrame()
-        df[col] = pd.to_numeric(df[col], errors="coerce")
 
-    df = df.dropna(subset=["open", "high", "low", "close"]).reset_index(drop=True)
-    return df
+        rename_map = {}
+        for col in df.columns:
+            low = str(col).strip().lower()
+            if low in ("date", "日期"):
+                rename_map[col] = "date"
+            elif low in ("open", "開盤", "開盤價", "开盘"):
+                rename_map[col] = "open"
+            elif low in ("high", "最高", "最高價"):
+                rename_map[col] = "high"
+            elif low in ("low", "最低", "最低價"):
+                rename_map[col] = "low"
+            elif low in ("close", "收盤", "收盤價", "收盘"):
+                rename_map[col] = "close"
+            elif low in ("volume", "成交量"):
+                rename_map[col] = "volume"
+
+        df = df.rename(columns=rename_map)
+        for col in ("open", "high", "low", "close"):
+            if col not in df.columns:
+                return pd.DataFrame()
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+
+        return df.dropna(subset=["open", "high", "low", "close"]).reset_index(drop=True)
+    except Exception:
+        return pd.DataFrame()
 
 
 def build_trade_plan(
